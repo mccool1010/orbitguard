@@ -1168,8 +1168,16 @@ function renderBanner(req, res) {
 
   banner.className = 'status-banner ' + (res.is_anomaly ? 'anomaly' : 'nominal');
   document.getElementById('status-label').textContent = res.is_anomaly ? 'ANOMALY DETECTED' : 'NOMINAL';
-  document.getElementById('status-meta').innerHTML =
-    `Spacecraft <span>${res.spacecraft_id}</span> &nbsp;|&nbsp; ${utcStr}`;
+
+  // Build meta line — gracefully handle optional enrichment fields
+  let metaHtml = `Spacecraft <span>${res.spacecraft_id}</span> &nbsp;|&nbsp; ${utcStr}`;
+  if (res.performance && res.performance.total_ms != null) {
+    metaHtml += ` &nbsp;|&nbsp; <span>${res.performance.total_ms.toFixed(1)} ms</span>`;
+  }
+  if (res.model_version) {
+    metaHtml += ` &nbsp;|&nbsp; model v${res.model_version}`;
+  }
+  document.getElementById('status-meta').innerHTML = metaHtml;
 
   const scorePill = document.getElementById('score-pill');
   scorePill.style.display = 'block';

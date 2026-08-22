@@ -1,0 +1,41 @@
+# Version control
+.git
+.gitignore
+
+# Python
+__pycache__
+*.py[cod]
+*.pyo
+*.egg-info
+dist
+build
+venv
+.venv
+env
+
+# Secrets
+.env
+
+# IDE
+.vscode
+.idea
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Jupyter
+.ipynb_checkpoints
+
+# Docs (not needed in container)
+docs
+
+# Tests (not needed in production container)
+tests
+
+# Backup files
+*.backup

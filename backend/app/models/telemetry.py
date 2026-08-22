@@ -3,10 +3,11 @@ Pydantic schemas for telemetry request / response payloads.
 """
 from __future__ import annotations
 
+import math
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ChannelEvidenceModel(BaseModel):
@@ -48,9 +49,54 @@ class TelemetryReading(BaseModel):
     attitude_error_deg: float = Field(..., description="Attitude error (degrees)")
     signal_strength_dbm: float = Field(..., description="Downlink signal strength (dBm)")
 
-    class Config:
-        json_schema_extra = {
-            "example": {
+    # --- Input validation ---
+
+    @field_validator("spacecraft_id")
+    @classmethod
+    def spacecraft_id_not_empty(cls, v: str) -> str:
+        if not v or not v.strip():
+            raise ValueError("spacecraft_id must not be empty")
+        return v.strip()
+
+    @field_validator("battery_voltage")
+    @classmethod
+    def validate_battery_voltage(cls, v: float) -> float:
+        if math.isnan(v) or math.isinf(v):
+            raise ValueError("battery_voltage must be a finite number")
+        if v < 0 or v > 100:
+            raise ValueError("battery_voltage must be between 0 and 100 V")
+        return v
+
+    @field_validator("temperature_c")
+    @classmethod
+    def validate_temperature(cls, v: float) -> float:
+        if math.isnan(v) or math.isinf(v):
+            raise ValueError("temperature_c must be a finite number")
+        if v < -273.15 or v > 500:
+            raise ValueError("temperature_c must be between -273.15 and 500 °C")
+        return v
+
+    @field_validator("attitude_error_deg")
+    @classmethod
+    def validate_attitude_error(cls, v: float) -> float:
+        if math.isnan(v) or math.isinf(v):
+            raise ValueError("attitude_error_deg must be a finite number")
+        if v < 0 or v > 360:
+            raise ValueError("attitude_error_deg must be between 0 and 360 degrees")
+        return v
+
+    @field_validator("signal_strength_dbm")
+    @classmethod
+    def validate_signal_strength(cls, v: float) -> float:
+        if math.isnan(v) or math.isinf(v):
+            raise ValueError("signal_strength_dbm must be a finite number")
+        if v < -200 or v > 0:
+            raise ValueError("signal_strength_dbm must be between -200 and 0 dBm")
+        return v
+
+    model_config = ConfigDict(json_schema_extra={
+        "examples": [
+            {
                 "spacecraft_id": "SC-001",
                 "timestamp": "2025-01-15T10:30:00Z",
                 "battery_voltage": 28.4,
@@ -58,7 +104,8 @@ class TelemetryReading(BaseModel):
                 "attitude_error_deg": 0.05,
                 "signal_strength_dbm": -85.0,
             }
-        }
+        ]
+    })
 
 
 class AnomalyExplanationModel(BaseModel):
@@ -108,6 +155,16 @@ class LlmMetaModel(BaseModel):
     )
 
 
+class PerformanceMetrics(BaseModel):
+    """Timing breakdown for the inference pipeline."""
+
+    preprocessing_ms: float = Field(..., description="Input preprocessing time (ms)")
+    inference_ms: float = Field(..., description="Model inference time (ms)")
+    evidence_ms: float = Field(0.0, description="Evidence building time (ms)")
+    explanation_ms: float = Field(0.0, description="LLM explanation time (ms)")
+    total_ms: float = Field(..., description="Total processing time (ms)")
+
+
 class AnomalyResult(BaseModel):
     """Anomaly detection result returned to the caller."""
 
@@ -132,4 +189,17 @@ class AnomalyResult(BaseModel):
     llm_meta: Optional[LlmMetaModel] = Field(
         None,
         description="Metadata about the explanation engine (populated when explanation is present).",
+    )
+    # --- New enrichment fields (Phases 3-5, 11) ---
+    model_version: Optional[str] = Field(
+        None,
+        description="Version identifier of the anomaly detection model.",
+    )
+    anomaly_threshold: Optional[float] = Field(
+        None,
+        description="Decision threshold used by the model (score < threshold = anomaly).",
+    )
+    performance: Optional[PerformanceMetrics] = Field(
+        None,
+        description="Timing breakdown for the inference pipeline.",
     )

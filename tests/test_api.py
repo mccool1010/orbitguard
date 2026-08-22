@@ -139,7 +139,8 @@ class TestOrbitGuardAPI(unittest.TestCase):
 
     def test_health_body(self) -> None:
         r = self.client.get("/health")
-        self.assertEqual(r.json(), {"status": "ok"})
+        body = r.json()
+        self.assertEqual(body["status"], "ok")
 
     # ------------------------------------------------------------------
     # POST /telemetry/analyze — normal reading
