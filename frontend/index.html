@@ -394,9 +394,9 @@ button:disabled { opacity: 0.3; cursor: not-allowed; transform: none; filter: no
   background: var(--bg-panel); border: 1px solid var(--border);
   border-radius: var(--radius-lg); padding: 12px 14px;
   position: relative; overflow: hidden;
-  animation: fadeIn 0.3s ease both;
   transition: border-color 0.3s, box-shadow 0.3s, background 0.3s, transform 0.25s;
 }
+.channel-card.animate-in { animation: fadeIn 0.3s ease both; }
 .channel-card::after {
   content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
   background: var(--border); border-radius: 2px 2px 0 0; transition: background 0.3s;
@@ -405,10 +405,10 @@ button:disabled { opacity: 0.3; cursor: not-allowed; transform: none; filter: no
 .channel-card.significant { border-color: var(--border-warning); background: var(--warning-dim); }
 .channel-card.significant::after { background: var(--warning); }
 .channel-card.significant:hover { box-shadow: var(--shadow-glow-a); }
-.channel-card:nth-child(1) { animation-delay: 0s; }
-.channel-card:nth-child(2) { animation-delay: 0.05s; }
-.channel-card:nth-child(3) { animation-delay: 0.1s; }
-.channel-card:nth-child(4) { animation-delay: 0.15s; }
+.channel-card.animate-in:nth-child(1) { animation-delay: 0s; }
+.channel-card.animate-in:nth-child(2) { animation-delay: 0.05s; }
+.channel-card.animate-in:nth-child(3) { animation-delay: 0.1s; }
+.channel-card.animate-in:nth-child(4) { animation-delay: 0.15s; }
 
 .ch-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2px; }
 .ch-name-group { display: flex; align-items: center; gap: 6px; }
@@ -426,7 +426,7 @@ button:disabled { opacity: 0.3; cursor: not-allowed; transform: none; filter: no
 }
 .channel-card.significant .ch-value { color: var(--warning); }
 .ch-baseline { font-size: 9px; color: var(--text-dim); margin-bottom: 6px; font-family: var(--mono); }
-.ch-sparkline { width: 100%; height: 40px; display: block; margin-bottom: 6px; }
+.ch-sparkline { width: 100%; height: 150px; display: block; margin-bottom: 6px; }
 .dev-bar-track { height: 3px; background: rgba(30,50,80,0.5); border-radius: 2px; overflow: visible; position: relative; margin-bottom: 4px; }
 .dev-bar-center { position: absolute; top: -2px; left: 50%; width: 1px; height: 7px; background: var(--border-light); transform: translateX(-50%); }
 .dev-bar-fill { position: absolute; top: 0; height: 3px; border-radius: 2px; background: var(--nominal); transition: width 0.6s cubic-bezier(.25,.46,.45,.94), left 0.5s ease, background 0.5s ease; }
@@ -1057,10 +1057,10 @@ const TIMELINE_MAX = 15;
    CHANNEL METADATA (unchanged)
 ══════════════════════════════════════════════════════════════════ */
 const CHANNELS = [
-  { key: 'battery_voltage',     label: 'Battery Voltage',  unit: 'V',   baseline: 28.5,  std: 0.3,  fmt: v => v.toFixed(2), icon: '⚡', subsystem: 'Power',   sparkMin: 18, sparkMax: 35 },
-  { key: 'temperature_c',       label: 'Temperature',      unit: '°C',  baseline: 22.0,  std: 2.0,  fmt: v => v.toFixed(1), icon: '◆', subsystem: 'Thermal', sparkMin: -15, sparkMax: 50 },
-  { key: 'signal_strength_dbm', label: 'Signal Strength',  unit: 'dBm', baseline: -85.0, std: 3.0,  fmt: v => v.toFixed(1), icon: '◉', subsystem: 'Comms',   sparkMin: -120, sparkMax: -55 },
-  { key: 'attitude_error_deg',  label: 'Attitude Error',   unit: 'deg', baseline: 0.05,  std: 0.02, fmt: v => v.toFixed(3), icon: '◎', subsystem: 'ADCS',    sparkMin: 0, sparkMax: 0.5 },
+  { key: 'battery_voltage',     label: 'Battery Voltage',  unit: 'V',   baseline: 28.5,  std: 0.3,  fmt: v => v.toFixed(2), icon: '⚡', subsystem: 'Power' },
+  { key: 'temperature_c',       label: 'Temperature',      unit: '°C',  baseline: 22.0,  std: 2.0,  fmt: v => v.toFixed(1), icon: '◆', subsystem: 'Thermal' },
+  { key: 'signal_strength_dbm', label: 'Signal Strength',  unit: 'dBm', baseline: -85.0, std: 3.0,  fmt: v => v.toFixed(1), icon: '◉', subsystem: 'Comms' },
+  { key: 'attitude_error_deg',  label: 'Attitude Error',   unit: 'deg', baseline: 0.05,  std: 0.02, fmt: v => v.toFixed(3), icon: '◎', subsystem: 'ADCS' },
 ];
 CHANNELS.forEach(ch => { _sparkHistory[ch.key] = []; });
 
@@ -1387,7 +1387,10 @@ function renderBanner(req, res) {
 /* ══════════════════════════════════════════════════════════════════
    CHANNEL CARDS (enhanced with sparklines + subsystem labels)
 ══════════════════════════════════════════════════════════════════ */
+let _channelRenderCount = 0;
 function renderChannels(req, res) {
+  _channelRenderCount++;
+  const isFirst = _channelRenderCount === 1;
   const sigSet = new Set(res.evidence ? res.evidence.significant_signals : []);
   const evMap = {}; if (res.evidence) { for (const ch of res.evidence.channels) evMap[ch.channel] = ch; }
   const grid = document.getElementById('channels-grid'); grid.innerHTML = '';
@@ -1398,7 +1401,7 @@ function renderChannels(req, res) {
     const clampZ = Math.min(zAbs, maxZ); const pct = (clampZ / maxZ) * 50;
     const fillLeft = z < 0 ? (50 - pct) : 50; const fillWidth = pct;
     const barColor = zAbs >= 5 ? 'var(--critical)' : zAbs >= 2 ? 'var(--warning)' : 'var(--nominal)';
-    const cardClass = isSig ? 'channel-card significant' : 'channel-card';
+    const cardClass = (isSig ? 'channel-card significant' : 'channel-card') + (isFirst ? ' animate-in' : '');
     const alertHtml = isSig ? `<div class="ch-alert-tag">&#9651; ALERT — ${ch.subsystem.toUpperCase()}</div>` : '';
     grid.insertAdjacentHTML('beforeend', `
       <div class="${cardClass}">
@@ -1410,7 +1413,7 @@ function renderChannels(req, res) {
         ${alertHtml}
         <div class="ch-value" data-target="${ch.fmt(val)}">${ch.fmt(val)}</div>
         <div class="ch-baseline">&#9135; ${ch.fmt(ch.baseline)} ± ${ch.std}</div>
-        <svg class="ch-sparkline" id="spark-${ch.key}" viewBox="0 0 120 40" preserveAspectRatio="none"></svg>
+        <svg class="ch-sparkline" id="spark-${ch.key}" viewBox="0 0 300 160"></svg>
         <div class="dev-bar-track"><div class="dev-bar-center"></div><div class="dev-bar-fill" data-target-width="${fillWidth}" data-target-left="${fillLeft}" style="left:${fillLeft}%;width:0%;background:${barColor}"></div></div>
         <div class="ch-zscore">z = <span class="z-val">${z >= 0 ? '+' : ''}${z.toFixed(2)}</span></div>
       </div>
@@ -1426,28 +1429,144 @@ function renderChannels(req, res) {
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   SPARKLINE RENDERER (new)
+   MINI-CHART RENDERER — proper graph with axes and labels
 ══════════════════════════════════════════════════════════════════ */
 function renderSparkline(channelKey) {
   const svg = document.getElementById('spark-' + channelKey);
-  const values = _sparkHistory[channelKey];
-  if (!svg || values.length < 2) return;
-  // Use fixed scale from channel metadata so same values = same graph
   const chMeta = CHANNELS.find(c => c.key === channelKey);
-  if (!chMeta) return;
-  const w = 120, h = 40, pad = 4;
-  const min = chMeta.sparkMin;
-  const max = chMeta.sparkMax;
-  const range = max - min;
-  const points = values.map((v, i) => {
-    const x = (i / (values.length - 1)) * w;
-    const clamped = Math.max(min, Math.min(max, v));
-    const y = (h - pad) - ((clamped - min) / range) * (h - pad * 2);
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  }).join(' ');
-  const color = 'rgba(59,130,246,0.5)';
+  if (!svg || !chMeta) return;
+  const values = _sparkHistory[channelKey];
+
+  // ── Layout (viewBox 0 0 300 160) ──
+  const LM = 44;   // left margin for Y-axis labels
+  const RM = 10;   // right margin
+  const TM = 10;   // top margin
+  const BM = 22;   // bottom margin for X-axis labels
+  const cx = LM, cy = TM;
+  const cw = 300 - LM - RM;   // 246
+  const ch = 160 - TM - BM;   // 128
+
+  // ── Range: tight fit around data + baseline ──
+  let yMin, yMax;
+  if (values.length === 0) {
+    yMin = chMeta.baseline - chMeta.std * 5;
+    yMax = chMeta.baseline + chMeta.std * 5;
+  } else {
+    const dataMin = Math.min(...values, chMeta.baseline);
+    const dataMax = Math.max(...values, chMeta.baseline);
+    const span = dataMax - dataMin;
+    const padding = Math.max(span * 0.15, chMeta.std * 0.5);
+    yMin = dataMin - padding;
+    yMax = dataMax + padding;
+  }
+  // Ensure minimum span
+  if (yMax - yMin < chMeta.std * 2) {
+    const mid = (yMax + yMin) / 2;
+    yMin = mid - chMeta.std;
+    yMax = mid + chMeta.std;
+  }
+  const yRange = yMax - yMin;
+
+  // ── Helpers ──
+  const toY = v => cy + ch - ((v - yMin) / yRange) * ch;
+  const toX = (i, len) => cx + (len > 1 ? (i / (len - 1)) * cw : cw / 2);
+  const fmtVal = v => {
+    const a = Math.abs(v);
+    if (a >= 100) return v.toFixed(0);
+    if (a >= 10) return v.toFixed(1);
+    if (a >= 1) return v.toFixed(2);
+    return v.toFixed(3);
+  };
+
+  let s = '';
   const gradId = 'sg-' + channelKey;
-  svg.innerHTML = `<defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="rgba(59,130,246,0.12)"/><stop offset="100%" stop-color="rgba(59,130,246,0)"/></linearGradient></defs><polygon points="0,${h} ${points} ${w},${h}" fill="url(#${gradId})" /><polyline points="${points}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;  
+  s += `<defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="rgba(59,130,246,0.12)"/><stop offset="100%" stop-color="rgba(59,130,246,0)"/></linearGradient></defs>`;
+
+  // ── Chart background ──
+  s += `<rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" fill="rgba(5,10,20,0.4)" rx="3"/>`;
+
+  // ── Y-axis: 5 tick marks with values + grid lines ──
+  const yTicks = 5;
+  for (let i = 0; i < yTicks; i++) {
+    const ratio = i / (yTicks - 1);
+    const val = yMax - ratio * yRange;
+    const py = cy + ratio * ch;
+    // Grid line
+    s += `<line x1="${cx}" y1="${py.toFixed(1)}" x2="${cx + cw}" y2="${py.toFixed(1)}" stroke="rgba(40,65,100,0.15)" stroke-width="0.5"/>`;
+    // Tick mark
+    s += `<line x1="${cx - 4}" y1="${py.toFixed(1)}" x2="${cx}" y2="${py.toFixed(1)}" stroke="rgba(100,116,139,0.3)" stroke-width="0.8"/>`;
+    // Label
+    s += `<text x="${cx - 6}" y="${(py + 3).toFixed(1)}" text-anchor="end" font-family="var(--mono)" font-size="8" fill="rgba(148,163,184,0.6)">${fmtVal(val)}</text>`;
+  }
+
+  // ── Axis lines (L-shape) ──
+  s += `<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy + ch}" stroke="rgba(100,116,139,0.2)" stroke-width="0.8"/>`;
+  s += `<line x1="${cx}" y1="${cy + ch}" x2="${cx + cw}" y2="${cy + ch}" stroke="rgba(100,116,139,0.2)" stroke-width="0.8"/>`;
+
+  // ── Baseline reference line (green dashed) ──
+  const baseY = toY(chMeta.baseline);
+  if (baseY > cy + 2 && baseY < cy + ch - 2) {
+    s += `<line x1="${cx}" y1="${baseY.toFixed(1)}" x2="${cx + cw}" y2="${baseY.toFixed(1)}" stroke="rgba(34,197,94,0.35)" stroke-width="0.8" stroke-dasharray="4 3"/>`;
+    s += `<rect x="${cx + cw - 32}" y="${baseY - 6}" width="32" height="11" rx="2" fill="rgba(34,197,94,0.08)" stroke="rgba(34,197,94,0.2)" stroke-width="0.5"/>`;
+    s += `<text x="${cx + cw - 16}" y="${(baseY + 3).toFixed(1)}" text-anchor="middle" font-family="var(--mono)" font-size="7" fill="rgba(34,197,94,0.6)">BASE</text>`;
+  }
+
+  // ── X-axis: reading numbers + vertical grid ──
+  if (values.length >= 2) {
+    const maxXLabels = Math.min(values.length, 10);
+    const step = values.length <= maxXLabels ? 1 : Math.ceil(values.length / maxXLabels);
+    for (let i = 0; i < values.length; i += step) {
+      const px = toX(i, values.length);
+      // Vertical grid line
+      s += `<line x1="${px.toFixed(1)}" y1="${cy}" x2="${px.toFixed(1)}" y2="${cy + ch}" stroke="rgba(40,65,100,0.08)" stroke-width="0.5"/>`;
+      // Tick mark
+      s += `<line x1="${px.toFixed(1)}" y1="${cy + ch}" x2="${px.toFixed(1)}" y2="${cy + ch + 4}" stroke="rgba(100,116,139,0.3)" stroke-width="0.8"/>`;
+      // Label (reading #)
+      s += `<text x="${px.toFixed(1)}" y="${cy + ch + 14}" text-anchor="middle" font-family="var(--mono)" font-size="7.5" fill="rgba(148,163,184,0.5)">#${i + 1}</text>`;
+    }
+    // Always show last point label
+    if (values.length > 1 && (values.length - 1) % step !== 0) {
+      const lastPx = toX(values.length - 1, values.length);
+      s += `<line x1="${lastPx.toFixed(1)}" y1="${cy + ch}" x2="${lastPx.toFixed(1)}" y2="${cy + ch + 4}" stroke="rgba(100,116,139,0.3)" stroke-width="0.8"/>`;
+      s += `<text x="${lastPx.toFixed(1)}" y="${cy + ch + 14}" text-anchor="middle" font-family="var(--mono)" font-size="7.5" fill="rgba(148,163,184,0.5)">#${values.length}</text>`;
+    }
+  }
+
+  // ── X-axis label ──
+  s += `<text x="${cx + cw / 2}" y="${cy + ch + 20}" text-anchor="middle" font-family="var(--mono)" font-size="6.5" fill="rgba(100,116,139,0.3)" letter-spacing="1">READING</text>`;
+
+  // ── Data line + fill + dots ──
+  if (values.length >= 2) {
+    const points = values.map((v, i) => `${toX(i, values.length).toFixed(1)},${toY(v).toFixed(1)}`).join(' ');
+    const firstX = toX(0, values.length).toFixed(1);
+    const lastX  = toX(values.length - 1, values.length).toFixed(1);
+    const bottom = (cy + ch).toFixed(1);
+    // Fill area
+    s += `<polygon points="${firstX},${bottom} ${points} ${lastX},${bottom}" fill="url(#${gradId})"/>`;
+    // Line
+    s += `<polyline points="${points}" fill="none" stroke="rgba(59,130,246,0.7)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    // Data point dots
+    values.forEach((v, i) => {
+      const dpx = toX(i, values.length), dpy = toY(v);
+      s += `<circle cx="${dpx.toFixed(1)}" cy="${dpy.toFixed(1)}" r="2.5" fill="rgba(59,130,246,0.4)" stroke="rgba(3,7,18,0.4)" stroke-width="0.8"/>`;
+    });
+    // Highlight last point
+    const lx = toX(values.length - 1, values.length), ly = toY(values[values.length - 1]);
+    s += `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="4" fill="#3b82f6" stroke="rgba(3,7,18,0.6)" stroke-width="1.5"/>`;
+    s += `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="7" fill="none" stroke="rgba(59,130,246,0.15)" stroke-width="1"/>`;
+    // Value label at last point
+    s += `<text x="${lx.toFixed(1)}" y="${(ly - 8).toFixed(1)}" text-anchor="middle" font-family="var(--mono)" font-size="8" font-weight="600" fill="rgba(59,130,246,0.8)">${fmtVal(values[values.length - 1])}</text>`;
+  } else if (values.length === 1) {
+    const px = toX(0, 1), py = toY(values[0]);
+    s += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4" fill="#3b82f6"/>`;
+    s += `<text x="${px.toFixed(1)}" y="${(py - 8).toFixed(1)}" text-anchor="middle" font-family="var(--mono)" font-size="8" font-weight="600" fill="rgba(59,130,246,0.8)">${fmtVal(values[0])}</text>`;
+    // X-axis label for single point
+    s += `<text x="${px.toFixed(1)}" y="${cy + ch + 14}" text-anchor="middle" font-family="var(--mono)" font-size="7.5" fill="rgba(148,163,184,0.5)">#1</text>`;
+  } else {
+    s += `<text x="${cx + cw / 2}" y="${cy + ch / 2 + 2}" text-anchor="middle" font-family="var(--mono)" font-size="9" fill="rgba(100,116,139,0.3)">AWAITING DATA</text>`;
+  }
+
+  svg.innerHTML = s;
 }
 
 /* ══════════════════════════════════════════════════════════════════
