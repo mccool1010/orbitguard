@@ -220,6 +220,80 @@ body {
 .sv-alert { fill: rgba(245,158,11,0.15) !important; stroke: var(--warning) !important; stroke-width: 1.5 !important; filter: drop-shadow(0 0 6px rgba(245,158,11,0.3)); }
 .sv-critical-alert { fill: rgba(239,68,68,0.12) !important; stroke: var(--critical) !important; stroke-width: 1.5 !important; filter: drop-shadow(0 0 8px rgba(239,68,68,0.3)); }
 
+/* ── Satellite Selector ─────────────────────────────────────────── */
+.sat-controls {
+  display: flex; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;
+}
+.sat-select {
+  flex: 1; min-width: 120px; padding: 5px 8px; font-family: var(--mono); font-size: 9px;
+  background: var(--bg-input); color: var(--text-primary); border: 1px solid var(--border);
+  border-radius: 4px; cursor: pointer; outline: none;
+  transition: border-color 0.2s;
+}
+.sat-select:focus { border-color: var(--info); }
+.sat-select option { background: var(--bg-panel-solid); color: var(--text-primary); }
+.btn-add-sat {
+  padding: 4px 8px; font-size: 8px; font-family: var(--mono); font-weight: 600;
+  background: rgba(59,130,246,0.1); color: var(--info); border: 1px solid rgba(59,130,246,0.2);
+  border-radius: 4px; cursor: pointer; letter-spacing: 0.5px; transition: all 0.2s;
+}
+.btn-add-sat:hover { background: rgba(59,130,246,0.2); border-color: rgba(59,130,246,0.4); }
+
+/* Time warp toggle */
+.time-warp {
+  display: flex; align-items: center; gap: 3px; margin-left: auto;
+}
+.time-warp-label { font-size: 7px; color: var(--text-dim); font-family: var(--mono); letter-spacing: 0.5px; text-transform: uppercase; }
+.tw-btn {
+  padding: 2px 5px; font-size: 8px; font-family: var(--mono); font-weight: 600;
+  background: transparent; color: var(--text-dim); border: 1px solid var(--border);
+  border-radius: 3px; cursor: pointer; transition: all 0.2s; line-height: 1;
+}
+.tw-btn:hover { border-color: var(--border-light); color: var(--text-muted); }
+.tw-btn.active { background: rgba(59,130,246,0.15); color: var(--info); border-color: rgba(59,130,246,0.3); }
+
+/* Orbital info bar */
+.orbital-info {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+  margin: 8px 0 6px; padding: 6px 8px;
+  background: rgba(5,12,24,0.5); border: 1px solid var(--border); border-radius: 6px;
+}
+.oi-item { text-align: center; }
+.oi-label { display: block; font-size: 6.5px; color: var(--text-dim); font-family: var(--mono); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; }
+.oi-value { display: block; font-size: 11px; font-family: var(--mono); font-weight: 600; color: var(--text-secondary); }
+.oi-value.live { color: var(--cyan); }
+
+/* Add satellite form */
+.add-sat-form {
+  display: none; padding: 10px; margin-top: 6px;
+  background: rgba(5,12,24,0.6); border: 1px solid var(--border); border-radius: 6px;
+}
+.add-sat-form.visible { display: block; animation: fadeIn 0.2s ease; }
+.add-sat-form .asf-title {
+  font-size: 8px; color: var(--text-muted); font-family: var(--mono); font-weight: 700;
+  text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 8px;
+}
+.asf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.asf-field label {
+  display: block; font-size: 7px; color: var(--text-dim); font-family: var(--mono);
+  text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px;
+}
+.asf-field input {
+  width: 100%; padding: 4px 6px; font-family: var(--mono); font-size: 10px;
+  background: var(--bg-input); color: var(--text-primary); border: 1px solid var(--border);
+  border-radius: 3px; outline: none; transition: border-color 0.2s;
+}
+.asf-field input:focus { border-color: var(--info); }
+.asf-actions { display: flex; gap: 6px; justify-content: flex-end; }
+.asf-actions button {
+  padding: 4px 10px; font-size: 8px; font-family: var(--mono); font-weight: 600;
+  border-radius: 4px; cursor: pointer; transition: all 0.2s; border: 1px solid;
+}
+.btn-asf-save { background: rgba(34,197,94,0.1); color: var(--nominal); border-color: rgba(34,197,94,0.2); }
+.btn-asf-save:hover { background: rgba(34,197,94,0.2); }
+.btn-asf-cancel { background: transparent; color: var(--text-dim); border-color: var(--border); }
+.btn-asf-cancel:hover { color: var(--text-muted); }
+
 /* Subsystem legend */
 .subsystem-legend {
   display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
@@ -722,7 +796,7 @@ footer {
     animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
   }
-  .sv-orbit-dot { animation: none !important; }
+  .sv-orbit-dot { /* JS-driven, no animation to disable */ }
 }
 
 /* ── Focus States ───────────────────────────────────────────────── */
@@ -783,6 +857,20 @@ button:focus-visible, input:focus-visible {
         <!-- Spacecraft Visualization -->
         <div class="spacecraft-panel glass-panel">
           <div class="panel-label">Spacecraft Status</div>
+
+          <!-- Satellite Selector + Time Warp -->
+          <div class="sat-controls">
+            <select class="sat-select" id="sat-selector" onchange="selectSatellite(this.value)" aria-label="Select satellite"></select>
+            <button class="btn-add-sat" id="btn-add-sat" onclick="toggleAddSatForm()">+ ADD</button>
+            <div class="time-warp">
+              <span class="time-warp-label">WARP</span>
+              <button class="tw-btn active" data-warp="1" onclick="setTimeWarp(1)">1×</button>
+              <button class="tw-btn" data-warp="10" onclick="setTimeWarp(10)">10×</button>
+              <button class="tw-btn" data-warp="100" onclick="setTimeWarp(100)">100×</button>
+              <button class="tw-btn" data-warp="1000" onclick="setTimeWarp(1000)">1k×</button>
+            </div>
+          </div>
+
           <svg id="spacecraft-svg" viewBox="0 0 300 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Spacecraft visualization showing subsystem status">
             <defs>
               <radialGradient id="earthGrad" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#1e3a5f"/><stop offset="100%" stop-color="#0a1628"/></radialGradient>
@@ -793,13 +881,9 @@ button:focus-visible, input:focus-visible {
             <text x="150" y="254" font-family="var(--mono)" font-size="7" fill="rgba(100,116,139,0.4)" text-anchor="middle" letter-spacing="1">EARTH</text>
             <!-- Orbital ring (static) -->
             <ellipse class="sv-orbit" cx="150" cy="250" rx="120" ry="35"/>
-            <!-- Orbiting satellite dot (follows ellipse path) -->
-            <path id="orbitPath" d="M 270,250 A 120,35 0 1 0 30,250 A 120,35 0 1 0 270,250" fill="none" stroke="none"/>
-            <circle class="sv-orbit-dot" r="2.5">
-              <animateMotion dur="60s" repeatCount="indefinite">
-                <mpath href="#orbitPath"/>
-              </animateMotion>
-            </circle>
+            <!-- Orbiting satellite dot (JS-driven position) -->
+            <circle id="orbit-dot" class="sv-orbit-dot" cx="270" cy="250" r="2.5"/>
+            <text id="orbit-dot-label" x="270" y="243" font-family="var(--mono)" font-size="5.5" fill="rgba(56,189,248,0.5)" text-anchor="middle"></text>
             <!-- Spacecraft -->
             <g id="spacecraft-group" transform="translate(150,120)">
               <!-- Solar Panel Left -->
@@ -829,7 +913,7 @@ button:focus-visible, input:focus-visible {
                 <circle cx="0" cy="0" r="3" fill="none" stroke="rgba(59,130,246,0.15)" stroke-width="0.5"/>
                 <circle cx="0" cy="0" r="1" fill="rgba(59,130,246,0.2)"/>
                 <!-- Label -->
-                <text x="0" y="30" class="sv-label">OG-1</text>
+                <text x="0" y="30" class="sv-label" id="sv-sat-label">OG-1</text>
               </g>
               <!-- Antenna / Communications -->
               <g id="sv-comms" class="sv-subsystem">
@@ -848,6 +932,30 @@ button:focus-visible, input:focus-visible {
               <circle class="sv-nav-light-r" cx="0" cy="-68" r="1"/>
             </g>
           </svg>
+
+          <!-- Orbital Info Bar -->
+          <div class="orbital-info" id="orbital-info">
+            <div class="oi-item"><span class="oi-label">Altitude</span><span class="oi-value" id="oi-alt">—</span></div>
+            <div class="oi-item"><span class="oi-label">Speed</span><span class="oi-value" id="oi-speed">—</span></div>
+            <div class="oi-item"><span class="oi-label">Period</span><span class="oi-value" id="oi-period">—</span></div>
+            <div class="oi-item"><span class="oi-label">Position</span><span class="oi-value live" id="oi-pos">—</span></div>
+          </div>
+
+          <!-- Add Satellite Form -->
+          <div class="add-sat-form" id="add-sat-form">
+            <div class="asf-title">Add Custom Satellite</div>
+            <div class="asf-grid">
+              <div class="asf-field"><label>Name</label><input id="asf-name" type="text" placeholder="MY-SAT-1"/></div>
+              <div class="asf-field"><label>Altitude (km)</label><input id="asf-alt" type="number" placeholder="500"/></div>
+              <div class="asf-field"><label>Period (min)</label><input id="asf-period" type="number" placeholder="Auto" step="0.1"/></div>
+              <div class="asf-field"><label>Inclination (°)</label><input id="asf-inc" type="number" placeholder="45" step="0.1"/></div>
+            </div>
+            <div class="asf-actions">
+              <button class="btn-asf-cancel" onclick="toggleAddSatForm()">Cancel</button>
+              <button class="btn-asf-save" onclick="saveCustomSatellite()">&#10003; Save Satellite</button>
+            </div>
+          </div>
+
           <div class="subsystem-legend">
             <div class="sl-item" id="sl-power"><div class="sl-dot"></div><div class="sl-name">Power</div></div>
             <div class="sl-item" id="sl-thermal"><div class="sl-dot"></div><div class="sl-name">Thermal</div></div>
@@ -1052,6 +1160,289 @@ const _sparkHistory = {};
 const SPARK_MAX = 20;
 const _timeline = [];
 const TIMELINE_MAX = 15;
+
+/* ── Toast Notification ── */
+function showToast(msg, duration = 3000) {
+  let t = document.getElementById('og-toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'og-toast';
+    t.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:8px 16px;background:rgba(5,12,24,0.9);border:1px solid rgba(59,130,246,0.3);border-radius:6px;color:rgba(148,163,184,0.9);font-family:var(--mono);font-size:11px;z-index:9999;opacity:0;transition:opacity 0.3s;pointer-events:none;';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.opacity = '1';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.style.opacity = '0'; }, duration);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   SATELLITE DATABASE — Real orbital parameters
+══════════════════════════════════════════════════════════════════ */
+const R_EARTH = 6371;          // km
+const MU      = 398600.4418;   // km³/s² (Earth gravitational parameter)
+const CUSTOM_SAT_KEY = 'orbitguard_custom_satellites';
+
+const BUILTIN_SATELLITES = [
+  {
+    id: 'iss',        name: 'ISS (Zarya)',
+    noradId: 25544,   altitudeKm: 420,
+    periodMin: 92.9,  speedKmS: 7.67,
+    inclinationDeg: 51.6,
+    launchEpoch: '1998-11-20T06:40:00Z',
+    description: 'International Space Station'
+  },
+  {
+    id: 'hubble',     name: 'Hubble (HST)',
+    noradId: 20580,   altitudeKm: 475,
+    periodMin: 95.4,  speedKmS: 7.50,
+    inclinationDeg: 28.5,
+    launchEpoch: '1990-04-24T12:33:00Z',
+    description: 'Hubble Space Telescope'
+  },
+  {
+    id: 'tiangong',   name: 'Tiangong (CSS)',
+    noradId: 48274,   altitudeKm: 390,
+    periodMin: 91.5,  speedKmS: 7.69,
+    inclinationDeg: 41.5,
+    launchEpoch: '2021-04-29T03:23:00Z',
+    description: 'Chinese Space Station'
+  },
+  {
+    id: 'noaa20',     name: 'NOAA-20 (JPSS-1)',
+    noradId: 43013,   altitudeKm: 825,
+    periodMin: 101.3, speedKmS: 7.45,
+    inclinationDeg: 98.7,
+    launchEpoch: '2017-11-18T09:47:00Z',
+    description: 'Weather/Climate Satellite'
+  },
+  {
+    id: 'starlink',   name: 'Starlink (avg)',
+    noradId: 0,       altitudeKm: 550,
+    periodMin: 95.6,  speedKmS: 7.59,
+    inclinationDeg: 53.0,
+    launchEpoch: '2019-05-24T02:30:00Z',
+    description: 'SpaceX Constellation'
+  },
+  {
+    id: 'gps-iif',    name: 'GPS-IIF (avg)',
+    noradId: 0,       altitudeKm: 20200,
+    periodMin: 718.0, speedKmS: 3.87,
+    inclinationDeg: 55.0,
+    launchEpoch: '2010-05-28T03:00:00Z',
+    description: 'GPS Navigation Satellite'
+  },
+  {
+    id: 'og-1',       name: 'OG-1 (OrbitGuard)',
+    noradId: 99999,   altitudeKm: 500,
+    periodMin: 94.5,  speedKmS: 7.61,
+    inclinationDeg: 45.0,
+    launchEpoch: '2025-01-15T10:00:00Z',
+    description: 'OrbitGuard Default Satellite'
+  },
+];
+
+// ── Orbital state ──
+let _allSatellites   = [];     // built-in + custom
+let _activeSatellite = null;   // currently selected satellite object
+let _timeWarp        = 1;      // time warp multiplier
+let _orbitAnimId     = null;   // requestAnimationFrame id
+let _warpBaseTime    = null;   // Date.now() when warp was activated
+let _warpBaseAngle   = 0;      // real angle at the moment warp was activated
+
+// ── Orbital math helpers ──
+function calcOrbitalPeriod(altKm) {
+  const a = R_EARTH + altKm;
+  return 2 * Math.PI * Math.sqrt(Math.pow(a, 3) / MU) / 60; // minutes
+}
+function calcOrbitalSpeed(altKm) {
+  const r = (R_EARTH + altKm) * 1000; // meters
+  return Math.sqrt(MU * 1e9 / r) / 1000; // km/s
+}
+
+// ── Get REAL orbital angle based on actual time elapsed since launch (degrees) ──
+function getRealAngle(sat, now) {
+  const epoch = new Date(sat.launchEpoch).getTime();
+  const elapsed = (now - epoch) / 1000; // seconds since launch
+  const periodSec = sat.periodMin * 60;
+  const revolutions = elapsed / periodSec;
+  return ((revolutions % 1) * 360 + 360) % 360; // 0–360
+}
+
+// ── Get displayed angle (real at 1×, accelerated at higher warp) ──
+function getOrbitalAngle(sat, now) {
+  if (_timeWarp === 1 || !_warpBaseTime) {
+    return getRealAngle(sat, now);
+  }
+  // Warp mode: start from the real angle when warp was set,
+  // then add extra rotation proportional to (warp - 1)
+  const realNow = getRealAngle(sat, now);
+  const elapsedSinceWarp = (now - _warpBaseTime) / 1000;
+  const periodSec = sat.periodMin * 60;
+  const extraRevolutions = (elapsedSinceWarp * (_timeWarp - 1)) / periodSec;
+  return ((realNow + extraRevolutions * 360) % 360 + 360) % 360;
+}
+
+// ── Position on SVG ellipse (counter-clockwise = prograde, West→East) ──
+const ORBIT_CX = 150, ORBIT_CY = 250, ORBIT_RX = 120, ORBIT_RY = 35;
+function orbitXY(angleDeg) {
+  const rad = (angleDeg * Math.PI) / 180;
+  return {
+    x: ORBIT_CX + ORBIT_RX * Math.cos(rad),
+    y: ORBIT_CY - ORBIT_RY * Math.sin(rad)  // negative = counter-clockwise (prograde)
+  };
+}
+
+// ── Load custom satellites from localStorage ──
+function loadCustomSatellites() {
+  try {
+    const raw = localStorage.getItem(CUSTOM_SAT_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch { return []; }
+}
+function saveCustomSatellites(customs) {
+  localStorage.setItem(CUSTOM_SAT_KEY, JSON.stringify(customs));
+}
+
+// ── Build full satellite list ──
+function buildSatelliteList() {
+  const customs = loadCustomSatellites();
+  _allSatellites = [...BUILTIN_SATELLITES, ...customs];
+}
+
+// ── Populate selector dropdown ──
+function populateSatSelector() {
+  const sel = document.getElementById('sat-selector');
+  const curId = _activeSatellite ? _activeSatellite.id : 'og-1';
+  sel.innerHTML = '';
+  // Built-in group
+  const grpBuiltin = document.createElement('optgroup');
+  grpBuiltin.label = 'Real Satellites';
+  BUILTIN_SATELLITES.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s.id;
+    opt.textContent = `${s.name}  —  ${s.altitudeKm} km`;
+    if (s.id === curId) opt.selected = true;
+    grpBuiltin.appendChild(opt);
+  });
+  sel.appendChild(grpBuiltin);
+  // Custom group
+  const customs = loadCustomSatellites();
+  if (customs.length) {
+    const grpCustom = document.createElement('optgroup');
+    grpCustom.label = 'Custom Satellites';
+    customs.forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s.id;
+      opt.textContent = `${s.name}  —  ${s.altitudeKm} km`;
+      if (s.id === curId) opt.selected = true;
+      grpCustom.appendChild(opt);
+    });
+    sel.appendChild(grpCustom);
+  }
+}
+
+// ── Select a satellite ──
+function selectSatellite(id) {
+  const sat = _allSatellites.find(s => s.id === id);
+  if (!sat) return;
+  _activeSatellite = sat;
+  // Update spacecraft label
+  const lbl = document.getElementById('sv-sat-label');
+  if (lbl) lbl.textContent = sat.name.split(' ')[0].toUpperCase();
+  // Update orbital info bar (static values)
+  document.getElementById('oi-alt').textContent = sat.altitudeKm.toLocaleString() + ' km';
+  document.getElementById('oi-speed').textContent = sat.speedKmS.toFixed(2) + ' km/s';
+  const pMin = Math.floor(sat.periodMin);
+  const pSec = Math.round((sat.periodMin - pMin) * 60);
+  document.getElementById('oi-period').textContent = `${pMin}m ${pSec}s`;
+  // Orbit dot label
+  const dotLabel = document.getElementById('orbit-dot-label');
+  if (dotLabel) dotLabel.textContent = sat.name.split('(')[0].trim();
+}
+
+// ── Time warp ──
+function setTimeWarp(warp) {
+  if (warp === 1) {
+    // Returning to real-time — clear warp reference
+    _warpBaseTime = null;
+    _warpBaseAngle = 0;
+  } else {
+    // Entering warp — record current real position as reference
+    _warpBaseTime = Date.now();
+    if (_activeSatellite) _warpBaseAngle = getRealAngle(_activeSatellite, _warpBaseTime);
+  }
+  _timeWarp = warp;
+  document.querySelectorAll('.tw-btn').forEach(btn => {
+    btn.classList.toggle('active', parseInt(btn.dataset.warp) === warp);
+  });
+}
+
+// ── Add satellite form ──
+function toggleAddSatForm() {
+  document.getElementById('add-sat-form').classList.toggle('visible');
+}
+function saveCustomSatellite() {
+  const name = document.getElementById('asf-name').value.trim();
+  const altStr = document.getElementById('asf-alt').value.trim();
+  const perStr = document.getElementById('asf-period').value.trim();
+  const incStr = document.getElementById('asf-inc').value.trim();
+  if (!name || !altStr) { showToast('Name and Altitude are required.'); return; }
+  const alt = parseFloat(altStr);
+  if (isNaN(alt) || alt < 100 || alt > 50000) { showToast('Altitude must be 100–50,000 km.'); return; }
+  const period = perStr ? parseFloat(perStr) : calcOrbitalPeriod(alt);
+  const speed = calcOrbitalSpeed(alt);
+  const inc = incStr ? parseFloat(incStr) : 45;
+  const id = 'custom-' + Date.now();
+  const newSat = {
+    id, name, noradId: 0, altitudeKm: alt,
+    periodMin: Math.round(period * 10) / 10,
+    speedKmS: Math.round(speed * 100) / 100,
+    inclinationDeg: inc,
+    launchEpoch: new Date().toISOString(),
+    description: 'Custom satellite',
+    isCustom: true
+  };
+  const customs = loadCustomSatellites();
+  customs.push(newSat);
+  saveCustomSatellites(customs);
+  buildSatelliteList();
+  populateSatSelector();
+  selectSatellite(id);
+  document.getElementById('sat-selector').value = id;
+  toggleAddSatForm();
+  // Clear form
+  document.getElementById('asf-name').value = '';
+  document.getElementById('asf-alt').value = '';
+  document.getElementById('asf-period').value = '';
+  document.getElementById('asf-inc').value = '';
+  showToast(`Satellite "${name}" added — ${alt} km, ${newSat.periodMin} min period`);
+}
+
+// ── Orbit animation loop ──
+function orbitLoop() {
+  if (!_activeSatellite) { _orbitAnimId = requestAnimationFrame(orbitLoop); return; }
+  const now = Date.now();
+  const angle = getOrbitalAngle(_activeSatellite, now);
+  const pos = orbitXY(angle);
+  // Update orbit dot position
+  const dot = document.getElementById('orbit-dot');
+  const lbl = document.getElementById('orbit-dot-label');
+  if (dot) { dot.setAttribute('cx', pos.x.toFixed(1)); dot.setAttribute('cy', pos.y.toFixed(1)); }
+  if (lbl) { lbl.setAttribute('x', pos.x.toFixed(1)); lbl.setAttribute('y', (pos.y - 6).toFixed(1)); }
+  // Update position readout
+  const posEl = document.getElementById('oi-pos');
+  if (posEl) posEl.textContent = angle.toFixed(1) + '°';
+  _orbitAnimId = requestAnimationFrame(orbitLoop);
+}
+
+// ── Initialize orbital tracking ──
+function initOrbitalTracking() {
+  buildSatelliteList();
+  populateSatSelector();
+  selectSatellite('og-1');
+  orbitLoop();
+}
 
 /* ══════════════════════════════════════════════════════════════════
    CHANNEL METADATA (unchanged)
@@ -1798,6 +2189,7 @@ function scenarioTransition(callback) {
 ══════════════════════════════════════════════════════════════════ */
 renderHistory();
 fetchSystemHealth();
+initOrbitalTracking();
 </script>
 </body>
 </html>
