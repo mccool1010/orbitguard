@@ -214,8 +214,7 @@ body {
 /* Orbit ring */
 .sv-orbit { fill: none; stroke: rgba(59,130,246,0.08); stroke-width: 0.5; stroke-dasharray: 4 4; }
 .sv-earth { fill: url(#earthGrad); opacity: 0.25; }
-.sv-orbit-dot { fill: var(--cyan); opacity: 0.5; }
-.orbit-group { animation: slowRotate 60s linear infinite; transform-origin: 150px 190px; }
+.sv-orbit-dot { fill: var(--cyan); opacity: 0.6; }
 
 /* Alert states */
 .sv-alert { fill: rgba(245,158,11,0.15) !important; stroke: var(--warning) !important; stroke-width: 1.5 !important; filter: drop-shadow(0 0 6px rgba(245,158,11,0.3)); }
@@ -427,7 +426,7 @@ button:disabled { opacity: 0.3; cursor: not-allowed; transform: none; filter: no
 }
 .channel-card.significant .ch-value { color: var(--warning); }
 .ch-baseline { font-size: 9px; color: var(--text-dim); margin-bottom: 6px; font-family: var(--mono); }
-.ch-sparkline { width: 100%; height: 24px; display: block; margin-bottom: 6px; }
+.ch-sparkline { width: 100%; height: 40px; display: block; margin-bottom: 6px; }
 .dev-bar-track { height: 3px; background: rgba(30,50,80,0.5); border-radius: 2px; overflow: visible; position: relative; margin-bottom: 4px; }
 .dev-bar-center { position: absolute; top: -2px; left: 50%; width: 1px; height: 7px; background: var(--border-light); transform: translateX(-50%); }
 .dev-bar-fill { position: absolute; top: 0; height: 3px; border-radius: 2px; background: var(--nominal); transition: width 0.6s cubic-bezier(.25,.46,.45,.94), left 0.5s ease, background 0.5s ease; }
@@ -723,7 +722,7 @@ footer {
     animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
   }
-  .orbit-group { animation: none !important; }
+  .sv-orbit-dot { animation: none !important; }
 }
 
 /* ── Focus States ───────────────────────────────────────────────── */
@@ -792,11 +791,15 @@ button:focus-visible, input:focus-visible {
             <!-- Earth (background) -->
             <circle class="sv-earth" cx="150" cy="250" r="22"/>
             <text x="150" y="254" font-family="var(--mono)" font-size="7" fill="rgba(100,116,139,0.4)" text-anchor="middle" letter-spacing="1">EARTH</text>
-            <!-- Orbital ring -->
-            <g class="orbit-group">
-              <ellipse class="sv-orbit" cx="150" cy="250" rx="120" ry="35"/>
-              <circle class="sv-orbit-dot" cx="270" cy="250" r="2.5"/>
-            </g>
+            <!-- Orbital ring (static) -->
+            <ellipse class="sv-orbit" cx="150" cy="250" rx="120" ry="35"/>
+            <!-- Orbiting satellite dot (follows ellipse path) -->
+            <path id="orbitPath" d="M 270,250 A 120,35 0 1 0 30,250 A 120,35 0 1 0 270,250" fill="none" stroke="none"/>
+            <circle class="sv-orbit-dot" r="2.5">
+              <animateMotion dur="60s" repeatCount="indefinite">
+                <mpath href="#orbitPath"/>
+              </animateMotion>
+            </circle>
             <!-- Spacecraft -->
             <g id="spacecraft-group" transform="translate(150,120)">
               <!-- Solar Panel Left -->
@@ -1054,10 +1057,10 @@ const TIMELINE_MAX = 15;
    CHANNEL METADATA (unchanged)
 ══════════════════════════════════════════════════════════════════ */
 const CHANNELS = [
-  { key: 'battery_voltage',     label: 'Battery Voltage',  unit: 'V',   baseline: 28.5,  std: 0.3,  fmt: v => v.toFixed(2), icon: '⚡', subsystem: 'Power' },
-  { key: 'temperature_c',       label: 'Temperature',      unit: '°C',  baseline: 22.0,  std: 2.0,  fmt: v => v.toFixed(1), icon: '◆', subsystem: 'Thermal' },
-  { key: 'signal_strength_dbm', label: 'Signal Strength',  unit: 'dBm', baseline: -85.0, std: 3.0,  fmt: v => v.toFixed(1), icon: '◉', subsystem: 'Comms' },
-  { key: 'attitude_error_deg',  label: 'Attitude Error',   unit: 'deg', baseline: 0.05,  std: 0.02, fmt: v => v.toFixed(3), icon: '◎', subsystem: 'ADCS' },
+  { key: 'battery_voltage',     label: 'Battery Voltage',  unit: 'V',   baseline: 28.5,  std: 0.3,  fmt: v => v.toFixed(2), icon: '⚡', subsystem: 'Power',   sparkMin: 18, sparkMax: 35 },
+  { key: 'temperature_c',       label: 'Temperature',      unit: '°C',  baseline: 22.0,  std: 2.0,  fmt: v => v.toFixed(1), icon: '◆', subsystem: 'Thermal', sparkMin: -15, sparkMax: 50 },
+  { key: 'signal_strength_dbm', label: 'Signal Strength',  unit: 'dBm', baseline: -85.0, std: 3.0,  fmt: v => v.toFixed(1), icon: '◉', subsystem: 'Comms',   sparkMin: -120, sparkMax: -55 },
+  { key: 'attitude_error_deg',  label: 'Attitude Error',   unit: 'deg', baseline: 0.05,  std: 0.02, fmt: v => v.toFixed(3), icon: '◎', subsystem: 'ADCS',    sparkMin: 0, sparkMax: 0.5 },
 ];
 CHANNELS.forEach(ch => { _sparkHistory[ch.key] = []; });
 
@@ -1077,7 +1080,7 @@ function applyScenario(name) {
     document.getElementById('input-temperature').value = s.temp;
     document.getElementById('input-signal').value      = s.signal;
     document.getElementById('input-attitude').value    = s.attitude;
-    showToast('Scenario loaded — click Analyze to run.');
+    sendCustomTelemetry();
   });
 }
 
@@ -1407,7 +1410,7 @@ function renderChannels(req, res) {
         ${alertHtml}
         <div class="ch-value" data-target="${ch.fmt(val)}">${ch.fmt(val)}</div>
         <div class="ch-baseline">&#9135; ${ch.fmt(ch.baseline)} ± ${ch.std}</div>
-        <svg class="ch-sparkline" id="spark-${ch.key}" viewBox="0 0 120 24" preserveAspectRatio="none"></svg>
+        <svg class="ch-sparkline" id="spark-${ch.key}" viewBox="0 0 120 40" preserveAspectRatio="none"></svg>
         <div class="dev-bar-track"><div class="dev-bar-center"></div><div class="dev-bar-fill" data-target-width="${fillWidth}" data-target-left="${fillLeft}" style="left:${fillLeft}%;width:0%;background:${barColor}"></div></div>
         <div class="ch-zscore">z = <span class="z-val">${z >= 0 ? '+' : ''}${z.toFixed(2)}</span></div>
       </div>
@@ -1429,17 +1432,22 @@ function renderSparkline(channelKey) {
   const svg = document.getElementById('spark-' + channelKey);
   const values = _sparkHistory[channelKey];
   if (!svg || values.length < 2) return;
-  const w = 120, h = 24;
-  const min = Math.min(...values); const max = Math.max(...values);
-  const range = max - min || 1;
+  // Use fixed scale from channel metadata so same values = same graph
+  const chMeta = CHANNELS.find(c => c.key === channelKey);
+  if (!chMeta) return;
+  const w = 120, h = 40, pad = 4;
+  const min = chMeta.sparkMin;
+  const max = chMeta.sparkMax;
+  const range = max - min;
   const points = values.map((v, i) => {
     const x = (i / (values.length - 1)) * w;
-    const y = h - ((v - min) / range) * (h * 0.75) - h * 0.1;
+    const clamped = Math.max(min, Math.min(max, v));
+    const y = (h - pad) - ((clamped - min) / range) * (h - pad * 2);
     return `${x.toFixed(1)},${y.toFixed(1)}`;
   }).join(' ');
   const color = 'rgba(59,130,246,0.5)';
   const gradId = 'sg-' + channelKey;
-  svg.innerHTML = `<defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="rgba(59,130,246,0.15)"/><stop offset="100%" stop-color="rgba(59,130,246,0)"/></linearGradient></defs><polygon points="0,${h} ${points} ${w},${h}" fill="url(#${gradId})" /><polyline points="${points}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  svg.innerHTML = `<defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="rgba(59,130,246,0.12)"/><stop offset="100%" stop-color="rgba(59,130,246,0)"/></linearGradient></defs><polygon points="0,${h} ${points} ${w},${h}" fill="url(#${gradId})" /><polyline points="${points}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;  
 }
 
 /* ══════════════════════════════════════════════════════════════════
