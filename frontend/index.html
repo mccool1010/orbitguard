@@ -440,6 +440,38 @@ button:disabled { opacity: 0.3; cursor: not-allowed; transform: none; filter: no
 .btn-scenario.sc-thermal  { border-color: rgba(245,158,11,0.2); color: var(--warning); background: rgba(245,158,11,0.05); }
 .btn-scenario.sc-comms    { border-color: rgba(59,130,246,0.2); color: var(--info); background: rgba(59,130,246,0.05); }
 
+/* ── Live Sensor Feed ──────────────────────────────────────────── */
+.btn-live {
+  padding: 5px 12px; font-size: 10px; font-family: var(--mono); font-weight: 700;
+  background: rgba(34,197,94,0.08); color: var(--nominal); border: 1px solid rgba(34,197,94,0.25);
+  border-radius: 5px; cursor: pointer; letter-spacing: 0.5px; transition: all 0.2s;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-live:hover { background: rgba(34,197,94,0.15); border-color: rgba(34,197,94,0.4); }
+.btn-live.active {
+  background: rgba(239,68,68,0.1); color: var(--critical); border-color: rgba(239,68,68,0.3);
+}
+.btn-live.active:hover { background: rgba(239,68,68,0.2); }
+.live-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--nominal);
+  display: inline-block; transition: background 0.3s;
+}
+.btn-live.active .live-dot {
+  background: var(--critical);
+  animation: livePulse 1s ease-in-out infinite;
+}
+@keyframes livePulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 4px rgba(239,68,68,0.4); }
+  50% { opacity: 0.4; box-shadow: 0 0 8px rgba(239,68,68,0.6); }
+}
+.live-info {
+  display: inline-flex; align-items: center; gap: 8px; font-size: 9px;
+  font-family: var(--mono); color: var(--text-dim); margin-left: 4px;
+}
+.live-info .li-label { color: var(--critical); font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+.live-info .li-timer { color: var(--text-muted); }
+.live-info .li-count { color: var(--cyan); }
+
 /* ═══════════════════════════════════════════════════════════════════
    CUSTOM TELEMETRY INPUT
 ═══════════════════════════════════════════════════════════════════ */
@@ -999,6 +1031,9 @@ button:focus-visible, input:focus-visible {
           <button class="btn-fault" id="btn-fault" onclick="sendFault()" aria-label="Simulate fault condition">&#9888; Fault</button>
           <div class="sep"></div>
           <button class="btn-icon" id="btn-reanalyze" onclick="reanalyze()" title="Re-send last payload" aria-label="Re-analyze last reading">&#8635; Re-analyze</button>
+          <div class="sep"></div>
+          <button class="btn-live" id="btn-live" onclick="toggleLiveFeed()" aria-label="Toggle live sensor feed demo"><span class="live-dot"></span><span id="live-btn-text">&#9654; LIVE FEED</span></button>
+          <span class="live-info" id="live-info" style="display:none"><span class="li-label">LIVE</span><span class="li-timer" id="live-timer">00:00</span><span class="li-count" id="live-count">#0</span></span>
         </div>
         <div class="scenario-strip">
           <span class="scenario-label">Scenarios</span>
@@ -1579,6 +1614,116 @@ function sendCustomTelemetry() {
 function reanalyze() {
   if (_lastPayload) analyze({ ..._lastPayload, timestamp: nowISO() });
   else showToast('No previous reading to re-analyze.');
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   LIVE SENSOR FEED — Realistic sensor data demo
+══════════════════════════════════════════════════════════════════ */
+let _liveInterval = null;
+let _liveReading  = 0;
+let _liveStartTime = null;
+let _liveAttitudeState = 0.05; // random walk state
+
+// Sensor simulation parameters
+const LIVE_INTERVAL_MS = 4000;       // 4 seconds between readings
+const LIVE_CYCLE_LENGTH = 20;        // readings per thermal/signal cycle
+const LIVE_ANOMALY_EVERY = 8;        // inject anomaly every N readings
+
+// Realistic sensor data generator
+function generateSensorReading(idx) {
+  const t = idx / LIVE_CYCLE_LENGTH;  // normalized cycle position
+  const isAnomaly = (idx > 0) && (idx % LIVE_ANOMALY_EVERY === 0);
+  const anomalyType = isAnomaly ? ['battery', 'thermal', 'signal', 'attitude'][idx % 4] : null;
+
+  // ── Battery Voltage: charge/discharge cycle 27.5V – 28.8V + noise ──
+  let battery = 28.15 + 0.65 * Math.sin(t * 2 * Math.PI);
+  battery += (Math.random() - 0.5) * 0.1;  // ±0.05V noise
+  if (anomalyType === 'battery') battery = 22.0 + Math.random() * 1.5; // critical drop
+
+  // ── Temperature: orbital thermal cycling 18°C – 26°C (shadow/sun) ──
+  let temp = 22.0 + 4.0 * Math.sin(t * 2 * Math.PI + Math.PI / 4);
+  temp += (Math.random() - 0.5) * 0.6;  // ±0.3°C noise
+  if (anomalyType === 'thermal') temp = 35.0 + Math.random() * 3.0; // thermal spike
+
+  // ── Signal Strength: ground station proximity -82 to -95 dBm ──
+  let signal = -88.5 + 6.5 * Math.sin(t * 2 * Math.PI * 0.7 + Math.PI / 3);
+  signal += (Math.random() - 0.5) * 1.0;  // ±0.5 dBm noise
+  if (anomalyType === 'signal') signal = -110.0 + Math.random() * 5.0; // signal loss
+
+  // ── Attitude Error: random walk near 0.05° ──
+  _liveAttitudeState += (Math.random() - 0.5) * 0.008; // small perturbation
+  _liveAttitudeState = Math.max(0.01, Math.min(0.12, _liveAttitudeState)); // clamp
+  let attitude = _liveAttitudeState;
+  if (anomalyType === 'attitude') attitude = 0.8 + Math.random() * 0.5; // big error
+
+  return {
+    spacecraft_id: 'SC-001',
+    timestamp: nowISO(),
+    battery_voltage:     Math.round(battery * 100) / 100,
+    temperature_c:       Math.round(temp * 10) / 10,
+    signal_strength_dbm: Math.round(signal * 10) / 10,
+    attitude_error_deg:  Math.round(attitude * 1000) / 1000,
+  };
+}
+
+function liveFeedTick() {
+  _liveReading++;
+  const payload = generateSensorReading(_liveReading);
+  analyze(payload);
+  // Update live info
+  document.getElementById('live-count').textContent = '#' + _liveReading;
+  updateLiveTimer();
+}
+
+function updateLiveTimer() {
+  if (!_liveStartTime) return;
+  const elapsed = Math.floor((Date.now() - _liveStartTime) / 1000);
+  const m = String(Math.floor(elapsed / 60)).padStart(2, '0');
+  const s = String(elapsed % 60).padStart(2, '0');
+  document.getElementById('live-timer').textContent = m + ':' + s;
+}
+
+function toggleLiveFeed() {
+  if (_liveInterval) {
+    liveFeedStop();
+  } else {
+    liveFeedStart();
+  }
+}
+
+function liveFeedStart() {
+  if (_liveInterval) return; // already running
+  _liveReading = 0;
+  _liveStartTime = Date.now();
+  _liveAttitudeState = 0.05;
+  // UI updates
+  const btn = document.getElementById('btn-live');
+  btn.classList.add('active');
+  document.getElementById('live-btn-text').innerHTML = '&#9632; STOP';
+  document.getElementById('live-info').style.display = 'inline-flex';
+  document.getElementById('live-count').textContent = '#0';
+  addTimelineEvent('info', 'Live sensor feed started', 'Generating realistic telemetry every 4s');
+  showToast('Live Sensor Feed started — readings every 4 seconds');
+  // Start immediately with first reading, then every 4s
+  liveFeedTick();
+  _liveInterval = setInterval(liveFeedTick, LIVE_INTERVAL_MS);
+  // Also keep timer updating every second
+  _liveTimerInterval = setInterval(updateLiveTimer, 1000);
+}
+
+let _liveTimerInterval = null;
+function liveFeedStop() {
+  if (_liveInterval) clearInterval(_liveInterval);
+  if (_liveTimerInterval) clearInterval(_liveTimerInterval);
+  _liveInterval = null;
+  _liveTimerInterval = null;
+  // UI updates
+  const btn = document.getElementById('btn-live');
+  btn.classList.remove('active');
+  document.getElementById('live-btn-text').innerHTML = '&#9654; LIVE FEED';
+  document.getElementById('live-info').style.display = 'none';
+  addTimelineEvent('info', `Live sensor feed stopped after ${_liveReading} readings`, 'Feed stopped');
+  showToast(`Live Feed stopped — ${_liveReading} readings processed`);
 }
 
 /* ══════════════════════════════════════════════════════════════════
