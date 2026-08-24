@@ -3,894 +3,1075 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="OrbitGuard — AI-powered spacecraft telemetry anomaly detection and mission control system. IBM AI Builders." />
   <title>OrbitGuard — Mission Control</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    /* ── Reset ──────────────────────────────────────────────────────── */
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+/* ═══════════════════════════════════════════════════════════════════
+   DESIGN SYSTEM
+═══════════════════════════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-    /* ── Design tokens ──────────────────────────────────────────────── */
-    :root {
-      --bg:          #060a12;
-      --bg2:         #09101e;
-      --surface:     #0c1422;
-      --surface2:    #101b2e;
-      --surface3:    #152035;
-      --border:      #1c2b42;
-      --border2:     #263d5e;
-      --text:        #c8d4ec;
-      --text-dim:    #8a9ec0;
-      --muted:       #506480;
-      --green:       #00e676;
-      --green-dim:   #002e14;
-      --red:         #ff3b3b;
-      --red-dim:     #280707;
-      --amber:       #ffab00;
-      --amber-dim:   #271800;
-      --blue:        #448aff;
-      --blue-dim:    #091c3a;
-      --blue-bright: #82b1ff;
-      --cyan:        #00b8d4;
-      --purple:      #7c4dff;
-      --radius:      6px;
-      --radius-lg:   10px;
-      --mono:        "SFMono-Regular","Fira Code",Consolas,"Liberation Mono",monospace;
-      --scan: repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.06) 2px,rgba(0,0,0,.06) 4px);
-    }
+:root {
+  /* ── Backgrounds ─────────────────── */
+  --bg-primary:     #030712;
+  --bg-secondary:   #070d1a;
+  --bg-panel:       rgba(10, 20, 38, 0.75);
+  --bg-panel-solid: #0a1426;
+  --bg-elevated:    rgba(15, 28, 50, 0.85);
+  --bg-hover:       rgba(20, 35, 60, 0.6);
+  --bg-input:       rgba(5, 12, 24, 0.8);
+  /* ── Borders ─────────────────────── */
+  --border:         rgba(40, 70, 110, 0.25);
+  --border-light:   rgba(50, 85, 130, 0.35);
+  --border-active:  rgba(59, 130, 246, 0.4);
+  --border-nominal: rgba(34, 197, 94, 0.3);
+  --border-warning: rgba(245, 158, 11, 0.4);
+  --border-critical:rgba(239, 68, 68, 0.4);
+  /* ── Text ────────────────────────── */
+  --text-primary:   #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted:     #64748b;
+  --text-dim:       #475569;
+  /* ── Status ──────────────────────── */
+  --nominal:        #22c55e;
+  --nominal-dim:    rgba(34, 197, 94, 0.1);
+  --warning:        #f59e0b;
+  --warning-dim:    rgba(245, 158, 11, 0.08);
+  --critical:       #ef4444;
+  --critical-dim:   rgba(239, 68, 68, 0.08);
+  --info:           #3b82f6;
+  --info-dim:       rgba(59, 130, 246, 0.08);
+  --cyan:           #06b6d4;
+  --purple:         #8b5cf6;
+  /* ── Radius ──────────────────────── */
+  --radius:         8px;
+  --radius-lg:      12px;
+  --radius-xl:      16px;
+  /* ── Fonts ───────────────────────── */
+  --font:           'Inter', -apple-system, 'Segoe UI', system-ui, sans-serif;
+  --mono:           'JetBrains Mono', 'SF Mono', 'Fira Code', Consolas, monospace;
+  /* ── Shadows ─────────────────────── */
+  --shadow-sm:      0 1px 3px rgba(0,0,0,0.3);
+  --shadow-md:      0 4px 12px rgba(0,0,0,0.3);
+  --shadow-lg:      0 8px 30px rgba(0,0,0,0.4);
+  --shadow-glow-b:  0 0 20px rgba(59,130,246,0.08);
+  --shadow-glow-g:  0 0 20px rgba(34,197,94,0.08);
+  --shadow-glow-r:  0 0 20px rgba(239,68,68,0.08);
+  --shadow-glow-a:  0 0 20px rgba(245,158,11,0.08);
+}
 
-    /* ── Base ───────────────────────────────────────────────────────── */
-    html { scroll-behavior: smooth; }
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system,"Segoe UI",system-ui,sans-serif;
-      font-size: 13px; line-height: 1.6; min-height: 100vh;
-      background-image: radial-gradient(ellipse 80% 40% at 50% -10%,rgba(68,138,255,.07) 0%,transparent 60%);
-    }
-    body::before {
-      content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
-      background-image:
-        linear-gradient(rgba(28,43,66,.3) 1px,transparent 1px),
-        linear-gradient(90deg,rgba(28,43,66,.3) 1px,transparent 1px);
-      background-size:44px 44px;
-    }
+/* ── Base ───────────────────────────────────────────────────────── */
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
 
-    /* ── Animations ─────────────────────────────────────────────────── */
-    @keyframes spin   { to { transform: rotate(360deg); } }
-    @keyframes pulse  {
-      0%,100% { box-shadow:0 0 0 3px rgba(255,59,59,.15),0 0 8px rgba(255,59,59,.4); }
-      50%     { box-shadow:0 0 0 5px rgba(255,59,59,.06),0 0 20px rgba(255,59,59,.6); }
-    }
-    @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
-    @keyframes scan   { 0%,100% { opacity:.4; } 50% { opacity:.7; } }
-    @keyframes blink  { 0%,100% { opacity:1; } 50% { opacity:.3; } }
-    @keyframes slidein { from { opacity:0; transform:translateX(-8px); } to { opacity:1; transform:none; } }
+/* ── Glass Panel ────────────────────────────────────────────────── */
+.glass-panel {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: border-color 0.3s, box-shadow 0.3s, background 0.3s;
+}
+.glass-panel:hover { border-color: var(--border-light); }
 
-    /* ── Layout ─────────────────────────────────────────────────────── */
-    .page { position:relative; z-index:1; max-width:1160px; margin:0 auto; padding:0 20px 80px; }
+/* ── Animations ─────────────────────────────────────────────────── */
+@keyframes fadeIn     { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+@keyframes fadeInUp   { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+@keyframes slideIn    { from { opacity:0; transform:translateX(-8px); } to { opacity:1; transform:none; } }
+@keyframes pulse      { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+@keyframes pulseDot   { 0%,100% { box-shadow:0 0 0 0 currentColor; } 50% { box-shadow:0 0 0 4px currentColor; } }
+@keyframes spin       { to { transform:rotate(360deg); } }
+@keyframes orbit      { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
+@keyframes scanline   { 0%,100% { opacity:0.3; } 50% { opacity:0.6; } }
+@keyframes popIn      { from { opacity:0; transform:scale(0.85); } to { opacity:1; transform:none; } }
+@keyframes loadbar    { 0% { width:0%; margin-left:0; } 50% { width:60%; margin-left:20%; } 100% { width:0%; margin-left:100%; } }
+@keyframes blink      { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+@keyframes navLight   { 0%,100% { opacity:0.2; } 50% { opacity:0.9; } }
+@keyframes slowRotate { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
 
-    /* ── Header ─────────────────────────────────────────────────────── */
-    header {
-      display:flex; align-items:center; justify-content:space-between;
-      flex-wrap:wrap; gap:12px; padding:16px 0 14px;
-      border-bottom:1px solid var(--border); margin-bottom:24px;
-    }
-    .logo { display:flex; align-items:center; gap:14px; }
-    .logo-icon {
-      width:42px; height:42px; flex-shrink:0;
-      background:linear-gradient(135deg,#1a3a70 0%,#0c1d44 100%);
-      border:1px solid rgba(68,138,255,.5); border-radius:9px;
-      display:flex; align-items:center; justify-content:center; font-size:21px;
-      box-shadow:0 0 14px rgba(68,138,255,.3);
-    }
-    .logo-text { font-size:17px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:#fff; }
-    .logo-sub  { font-size:9px; color:var(--muted); letter-spacing:2px; text-transform:uppercase; margin-top:2px; }
+/* ═══════════════════════════════════════════════════════════════════
+   LAYOUT
+═══════════════════════════════════════════════════════════════════ */
+.app {
+  position: relative; z-index: 1;
+  max-width: 1340px; margin: 0 auto; padding: 0 20px 60px;
+}
 
-    .header-right { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
-    .utc-clock {
-      font-family:var(--mono); font-size:12px; color:var(--cyan);
-      background:var(--surface2); border:1px solid var(--border);
-      padding:4px 10px; border-radius:var(--radius); letter-spacing:1.5px;
-    }
-    .last-analyzed-badge {
-      font-family:var(--mono); font-size:10px; color:var(--muted);
-      background:var(--surface2); border:1px solid var(--border);
-      padding:4px 10px; border-radius:var(--radius);
-      display:none; letter-spacing:.5px;
-    }
-    .ibm-badge {
-      background:transparent; color:var(--blue);
-      border:1px solid rgba(68,138,255,.4); border-radius:var(--radius);
-      padding:3px 10px; font-size:9px; font-weight:700; letter-spacing:2px; text-transform:uppercase;
-    }
+/* ── Header ─────────────────────────────────────────────────────── */
+.app-header {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 10px; padding: 12px 0;
+  border-bottom: 1px solid var(--border); margin-bottom: 20px;
+}
+.header-left { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.logo { display: flex; align-items: center; gap: 12px; }
+.logo-icon {
+  width: 40px; height: 40px; flex-shrink: 0;
+  background: linear-gradient(135deg, #0f2a5e 0%, #071633 100%);
+  border: 1px solid rgba(59,130,246,0.35); border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; color: var(--info);
+  box-shadow: 0 0 12px rgba(59,130,246,0.15);
+  transition: box-shadow 0.3s, transform 0.3s;
+}
+.logo-icon:hover { box-shadow: 0 0 20px rgba(59,130,246,0.3); transform: scale(1.05); }
+.logo-text {
+  font-size: 16px; font-weight: 800; letter-spacing: 2px;
+  text-transform: uppercase; color: #fff;
+}
+.logo-sub {
+  font-size: 9px; color: var(--text-muted); letter-spacing: 2.5px;
+  text-transform: uppercase; margin-top: 1px;
+}
+.header-status {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--text-muted); padding-left: 16px;
+  border-left: 1px solid var(--border);
+}
+.header-status-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--nominal); flex-shrink: 0;
+  box-shadow: 0 0 6px rgba(34,197,94,0.4);
+}
+.header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.utc-clock {
+  font-family: var(--mono); font-size: 11px; color: var(--cyan);
+  background: var(--bg-input); border: 1px solid var(--border);
+  padding: 4px 10px; border-radius: var(--radius); letter-spacing: 1px;
+}
+.last-analyzed-badge {
+  font-family: var(--mono); font-size: 10px; color: var(--text-muted);
+  background: var(--bg-input); border: 1px solid var(--border);
+  padding: 4px 10px; border-radius: var(--radius);
+  display: none; letter-spacing: 0.5px;
+}
+.ibm-badge {
+  background: transparent; color: var(--info);
+  border: 1px solid rgba(59,130,246,0.3); border-radius: var(--radius);
+  padding: 3px 10px; font-size: 9px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase;
+}
 
-    /* ── Section title ──────────────────────────────────────────────── */
-    .section-title {
-      font-size:9px; font-weight:700; text-transform:uppercase;
-      letter-spacing:2.5px; color:var(--muted);
-      margin-bottom:14px; display:flex; align-items:center; gap:10px;
-    }
-    .section-title::before { content:''; width:3px; height:12px; background:var(--blue); border-radius:2px; flex-shrink:0; }
-    .section-title::after  { content:''; flex:1; height:1px; background:linear-gradient(90deg,var(--border) 0%,transparent 100%); }
+/* ── Dashboard Grid ─────────────────────────────────────────────── */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.dashboard-left { display: flex; flex-direction: column; gap: 12px; }
+.dashboard-right { display: flex; flex-direction: column; gap: 12px; }
 
-    /* ── Controls strip ─────────────────────────────────────────────── */
-    .controls-strip {
-      display:flex; gap:8px; align-items:center; flex-wrap:wrap;
-      background:var(--surface); border:1px solid var(--border);
-      border-radius:var(--radius-lg); padding:10px 14px; margin-bottom:16px;
-    }
-    .strip-label { font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:2px; flex-shrink:0; margin-right:4px; }
-    .sep { width:1px; height:22px; background:var(--border); flex-shrink:0; margin:0 4px; }
+/* ── Section Title ──────────────────────────────────────────────── */
+.section-title {
+  font-size: 9px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 2.5px; color: var(--text-muted);
+  margin-bottom: 10px; display: flex; align-items: center; gap: 10px;
+}
+.section-title::before { content:''; width: 3px; height: 12px; background: var(--info); border-radius: 2px; flex-shrink: 0; }
+.section-title::after  { content:''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--border) 0%, transparent 100%); }
 
-    /* ── Scenario presets ───────────────────────────────────────────── */
-    .scenario-strip {
-      display:flex; gap:6px; align-items:center; flex-wrap:wrap;
-      margin-bottom:16px;
-    }
-    .scenario-label { font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:2px; margin-right:4px; flex-shrink:0; }
-    .btn-scenario {
-      background:var(--surface2); color:var(--text-dim);
-      border:1px solid var(--border); border-radius:var(--radius);
-      padding:5px 12px; font-size:11px; font-weight:600; cursor:pointer;
-      transition:all .15s; letter-spacing:.3px;
-      display:inline-flex; align-items:center; gap:5px;
-    }
-    .btn-scenario:hover { border-color:var(--border2); color:var(--text); background:var(--surface3); }
-    .btn-scenario:active { transform:scale(.97); }
-    .btn-scenario.sc-nominal  { border-color:rgba(0,230,118,.25); color:var(--green); background:rgba(0,46,20,.4); }
-    .btn-scenario.sc-nominal:hover  { box-shadow:0 0 8px rgba(0,230,118,.15); }
-    .btn-scenario.sc-power    { border-color:rgba(255,59,59,.25); color:var(--red); background:rgba(40,7,7,.5); }
-    .btn-scenario.sc-power:hover    { box-shadow:0 0 8px rgba(255,59,59,.15); }
-    .btn-scenario.sc-thermal  { border-color:rgba(255,171,0,.25); color:var(--amber); background:rgba(39,24,0,.5); }
-    .btn-scenario.sc-thermal:hover  { box-shadow:0 0 8px rgba(255,171,0,.15); }
-    .btn-scenario.sc-comms    { border-color:rgba(68,138,255,.25); color:var(--blue-bright); background:rgba(9,28,58,.5); }
-    .btn-scenario.sc-comms:hover    { box-shadow:0 0 8px rgba(68,138,255,.15); }
+/* ═══════════════════════════════════════════════════════════════════
+   SPACECRAFT VISUALIZATION
+═══════════════════════════════════════════════════════════════════ */
+.spacecraft-panel {
+  padding: 16px; text-align: center; position: relative; overflow: hidden;
+}
+.spacecraft-panel .panel-label {
+  font-size: 9px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 2px; color: var(--text-muted); margin-bottom: 8px;
+  text-align: left; display: flex; align-items: center; gap: 6px;
+}
+.spacecraft-panel .panel-label::before {
+  content: ''; width: 3px; height: 10px; background: var(--cyan); border-radius: 2px;
+}
+#spacecraft-svg { width: 100%; max-width: 310px; height: auto; margin: 0 auto; display: block; }
 
-    /* ── Buttons ────────────────────────────────────────────────────── */
-    button {
-      padding:6px 14px; border-radius:var(--radius); border:none;
-      font-size:12px; font-weight:600; cursor:pointer;
-      transition:opacity .15s, transform .1s, box-shadow .15s;
-      letter-spacing:.3px; display:inline-flex; align-items:center; gap:6px;
-    }
-    button:hover  { opacity:.88; }
-    button:active { transform:scale(.97); }
-    button:disabled { opacity:.3; cursor:not-allowed; transform:none; }
+/* Subsystem areas */
+.sv-body { fill: rgba(15,30,55,0.8); stroke: rgba(59,130,246,0.25); stroke-width: 1; transition: all 0.5s ease; }
+.sv-panel-l, .sv-panel-r { fill: rgba(10,25,50,0.7); stroke: rgba(59,130,246,0.2); stroke-width: 0.8; transition: all 0.5s ease; }
+.sv-antenna { stroke: rgba(59,130,246,0.3); fill: none; stroke-width: 1; transition: all 0.5s ease; }
+.sv-antenna-fill { fill: rgba(15,30,55,0.6); stroke: rgba(59,130,246,0.25); stroke-width: 0.8; transition: all 0.5s ease; }
+.sv-thruster { fill: rgba(15,30,55,0.7); stroke: rgba(59,130,246,0.2); stroke-width: 0.8; transition: all 0.5s ease; }
+.sv-cell-line { stroke: rgba(59,130,246,0.08); stroke-width: 0.5; }
+.sv-nav-light { fill: var(--info); opacity: 0.3; animation: navLight 3s ease-in-out infinite; }
+.sv-nav-light-r { fill: var(--critical); opacity: 0.2; animation: navLight 2.5s ease-in-out infinite 0.5s; }
+.sv-label { font-family: var(--mono); font-size: 7px; fill: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; text-anchor: middle; }
 
-    .btn-normal { background:var(--green-dim); color:var(--green); border:1px solid rgba(0,230,118,.3); }
-    .btn-normal:hover { box-shadow:0 0 10px rgba(0,230,118,.2); }
-    .btn-fault  { background:var(--red-dim);   color:var(--red);   border:1px solid rgba(255,59,59,.3); }
-    .btn-fault:hover  { box-shadow:0 0 10px rgba(255,59,59,.2); }
-    .btn-custom { background:var(--blue-dim);  color:var(--blue);  border:1px solid rgba(68,138,255,.35); }
-    .btn-custom:hover { box-shadow:0 0 10px rgba(68,138,255,.2); }
-    .btn-icon   { background:var(--surface2); color:var(--text-dim); border:1px solid var(--border); padding:6px 12px; }
-    .btn-icon:hover   { color:var(--text); border-color:var(--border2); }
-    .btn-copy   { background:var(--surface2); color:var(--text-dim); border:1px solid var(--border); padding:5px 11px; font-size:11px; }
-    .btn-copy.copied  { color:var(--green); border-color:rgba(0,230,118,.4); }
-    .btn-sm     { padding:4px 10px; font-size:10px; }
+/* Orbit ring */
+.sv-orbit { fill: none; stroke: rgba(59,130,246,0.08); stroke-width: 0.5; stroke-dasharray: 4 4; }
+.sv-earth { fill: url(#earthGrad); opacity: 0.25; }
+.sv-orbit-dot { fill: var(--cyan); opacity: 0.5; }
+.orbit-group { animation: slowRotate 60s linear infinite; transform-origin: 150px 190px; }
 
-    /* ── Custom telemetry ───────────────────────────────────────────── */
-    .custom-telemetry {
-      background:var(--surface); border:1px solid var(--border);
-      border-radius:var(--radius-lg); padding:14px 18px; margin-bottom:20px;
-    }
-    .custom-grid {
-      display:grid; grid-template-columns:repeat(4,1fr);
-      gap:10px; margin-bottom:12px;
-    }
-    .custom-grid label { color:var(--muted); font-size:9px; text-transform:uppercase; letter-spacing:1.5px; }
-    .custom-grid input {
-      display:block; width:100%; margin-top:5px; padding:7px 9px;
-      background:var(--bg2); color:var(--text);
-      border:1px solid var(--border); border-radius:var(--radius);
-      font-family:var(--mono); font-size:13px; transition:border-color .15s;
-    }
-    .custom-grid input:focus { outline:none; border-color:var(--blue); }
-    @media (max-width:800px) { .custom-grid { grid-template-columns:repeat(2,1fr); } }
-    @media (max-width:500px) { .custom-grid { grid-template-columns:1fr; } }
+/* Alert states */
+.sv-alert { fill: rgba(245,158,11,0.15) !important; stroke: var(--warning) !important; stroke-width: 1.5 !important; filter: drop-shadow(0 0 6px rgba(245,158,11,0.3)); }
+.sv-critical-alert { fill: rgba(239,68,68,0.12) !important; stroke: var(--critical) !important; stroke-width: 1.5 !important; filter: drop-shadow(0 0 8px rgba(239,68,68,0.3)); }
 
-    /* ── Status banner ──────────────────────────────────────────────── */
-    .status-banner {
-      display:flex; align-items:center; justify-content:space-between;
-      gap:16px; flex-wrap:wrap; padding:18px 22px;
-      border-radius:var(--radius-lg); border:1px solid var(--border);
-      margin-bottom:22px; background:var(--surface);
-      transition:background .4s, border-color .4s, box-shadow .4s;
-      position:relative; overflow:hidden;
-    }
-    .status-banner::before { content:''; position:absolute; inset:0; background:var(--scan); pointer-events:none; opacity:.5; }
-    .status-banner.nominal {
-      background:linear-gradient(135deg,#031809 0%,#041208 100%);
-      border-color:rgba(0,230,118,.3); box-shadow:0 0 30px rgba(0,230,118,.05) inset;
-    }
-    .status-banner.anomaly {
-      background:linear-gradient(135deg,#180303 0%,#110202 100%);
-      border-color:rgba(255,59,59,.4); box-shadow:0 0 40px rgba(255,59,59,.08) inset;
-    }
-    .status-banner.analyzing {
-      border-color:rgba(68,138,255,.3); box-shadow:0 0 30px rgba(68,138,255,.05) inset;
-      animation:scan 1.4s ease-in-out infinite;
-    }
+/* Subsystem legend */
+.subsystem-legend {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+  margin-top: 10px; font-size: 9px;
+}
+.sl-item {
+  display: flex; align-items: center; gap: 5px; padding: 3px 6px;
+  border-radius: 4px; transition: background 0.3s;
+}
+.sl-item .sl-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; background: var(--text-dim); transition: all 0.3s; }
+.sl-item .sl-name { color: var(--text-muted); letter-spacing: 0.5px; font-weight: 500; }
+.sl-item.active .sl-dot { background: var(--warning); box-shadow: 0 0 4px var(--warning); }
+.sl-item.active .sl-name { color: var(--warning); }
+.sl-item.nominal .sl-dot { background: var(--nominal); }
 
-    .status-left { display:flex; align-items:center; gap:16px; }
-    .status-dot {
-      width:12px; height:12px; border-radius:50%; background:var(--muted); flex-shrink:0; transition:background .3s;
-    }
-    .nominal .status-dot { background:var(--green); box-shadow:0 0 0 3px rgba(0,230,118,.15),0 0 10px rgba(0,230,118,.4); }
-    .anomaly .status-dot { background:var(--red); box-shadow:0 0 0 3px rgba(255,59,59,.2),0 0 12px rgba(255,59,59,.5); animation:pulse 1.2s ease-in-out infinite; }
-    .analyzing .status-dot { background:var(--blue); box-shadow:0 0 0 3px rgba(68,138,255,.2),0 0 8px var(--blue); animation:blink 1s ease-in-out infinite; }
+/* ═══════════════════════════════════════════════════════════════════
+   SYSTEM HEALTH
+═══════════════════════════════════════════════════════════════════ */
+.system-health { padding: 14px 16px; }
+.system-health .sh-title {
+  font-size: 9px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 2px; color: var(--text-muted); margin-bottom: 10px;
+  display: flex; align-items: center; gap: 6px;
+}
+.system-health .sh-title::before {
+  content: ''; width: 3px; height: 10px; background: var(--nominal); border-radius: 2px;
+}
+.sh-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 0; font-size: 11px;
+}
+.sh-dot {
+  width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+  transition: background 0.3s, box-shadow 0.3s;
+}
+.sh-dot.online  { background: var(--nominal); box-shadow: 0 0 4px rgba(34,197,94,0.4); }
+.sh-dot.offline { background: var(--critical); box-shadow: 0 0 4px rgba(239,68,68,0.4); }
+.sh-dot.checking { background: var(--warning); animation: pulse 1.5s infinite; }
+.sh-name { color: var(--text-secondary); flex: 1; font-weight: 500; }
+.sh-status { font-family: var(--mono); font-size: 9px; letter-spacing: 1px; text-transform: uppercase; font-weight: 600; }
+.sh-status.online  { color: var(--nominal); }
+.sh-status.offline { color: var(--critical); }
+.sh-status.checking { color: var(--warning); }
 
-    .status-label { font-size:20px; font-weight:800; letter-spacing:2px; text-transform:uppercase; font-family:var(--mono); }
-    .nominal  .status-label { color:var(--green); }
-    .anomaly  .status-label { color:var(--red); }
-    .analyzing .status-label { color:var(--blue); }
-    .status-meta { font-size:11px; color:var(--muted); margin-top:2px; }
-    .status-meta span { color:var(--text); font-weight:500; }
+/* ═══════════════════════════════════════════════════════════════════
+   MISSION STATUS (status-banner)
+═══════════════════════════════════════════════════════════════════ */
+.status-banner {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; flex-wrap: wrap; padding: 16px 20px;
+  border-radius: var(--radius-lg); border: 1px solid var(--border);
+  background: var(--bg-panel); position: relative; overflow: hidden;
+  transition: background 0.4s, border-color 0.4s, box-shadow 0.4s;
+}
+.status-banner::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.4;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.04) 2px, rgba(0,0,0,0.04) 4px);
+}
+.status-banner.nominal {
+  background: linear-gradient(135deg, rgba(5,30,15,0.7) 0%, rgba(3,20,10,0.5) 100%);
+  border-color: var(--border-nominal); box-shadow: var(--shadow-glow-g);
+}
+.status-banner.anomaly {
+  background: linear-gradient(135deg, rgba(30,5,5,0.7) 0%, rgba(20,3,3,0.5) 100%);
+  border-color: var(--border-critical); box-shadow: var(--shadow-glow-r);
+}
+.status-banner.analyzing {
+  border-color: var(--border-active); box-shadow: var(--shadow-glow-b);
+  animation: scanline 1.4s ease-in-out infinite;
+}
+.status-left { display: flex; align-items: center; gap: 14px; }
+.status-dot {
+  width: 10px; height: 10px; border-radius: 50%; background: var(--text-dim); flex-shrink: 0;
+  transition: all 0.3s;
+}
+.nominal .status-dot  { background: var(--nominal); box-shadow: 0 0 0 3px rgba(34,197,94,0.12), 0 0 8px rgba(34,197,94,0.3); }
+.anomaly .status-dot  { background: var(--critical); box-shadow: 0 0 0 3px rgba(239,68,68,0.15), 0 0 10px rgba(239,68,68,0.4); animation: pulseDot 1.5s ease-in-out infinite; }
+.analyzing .status-dot { background: var(--info); box-shadow: 0 0 0 3px rgba(59,130,246,0.15), 0 0 8px var(--info); animation: blink 1s ease-in-out infinite; }
+.status-label {
+  font-size: 16px; font-weight: 800; letter-spacing: 2px;
+  text-transform: uppercase; font-family: var(--mono);
+}
+.nominal  .status-label { color: var(--nominal); }
+.anomaly  .status-label { color: var(--critical); }
+.analyzing .status-label { color: var(--info); }
+.status-meta { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+.status-meta span { color: var(--text-primary); font-weight: 500; }
+.status-right { display: flex; align-items: center; gap: 10px; }
+.score-pill {
+  font-family: var(--mono); font-size: 11px;
+  background: rgba(0,0,0,0.25); border: 1px solid var(--border-light);
+  padding: 5px 12px; border-radius: 20px; text-align: center;
+  animation: popIn 0.3s ease both;
+}
+.score-pill .score-label { font-size: 8px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); display: block; }
+.score-pill .score-val { font-weight: 700; font-size: 15px; display: block; margin-top: 1px; }
+.nominal .score-pill .score-val { color: var(--nominal); }
+.anomaly .score-pill .score-val { color: var(--critical); }
 
-    .status-right { display:flex; align-items:center; gap:12px; }
-    .score-pill {
-      font-family:var(--mono); font-size:12px;
-      background:rgba(0,0,0,.3); border:1px solid var(--border2);
-      padding:6px 14px; border-radius:20px; text-align:center;
-    }
-    .score-pill .score-label { font-size:9px; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); display:block; }
-    .score-pill .score-val   { font-weight:700; font-size:16px; display:block; margin-top:1px; }
-    .nominal .score-pill .score-val { color:var(--green); }
-    .anomaly .score-pill .score-val { color:var(--red); }
+/* ═══════════════════════════════════════════════════════════════════
+   CONTROLS
+═══════════════════════════════════════════════════════════════════ */
+.controls-strip {
+  display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+  padding: 8px 12px;
+}
+.strip-label {
+  font-size: 9px; color: var(--text-muted); text-transform: uppercase;
+  letter-spacing: 2px; flex-shrink: 0; margin-right: 4px;
+}
+.sep { width: 1px; height: 20px; background: var(--border); flex-shrink: 0; margin: 0 2px; }
 
-    /* ── Channel grid ───────────────────────────────────────────────── */
-    .channels-grid {
-      display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr));
-      gap:10px; margin-bottom:24px;
-    }
-    .channel-card {
-      background:var(--surface); border:1px solid var(--border);
-      border-radius:var(--radius-lg); padding:14px 16px;
-      transition:border-color .25s, box-shadow .25s, background .25s;
-      position:relative; overflow:hidden;
-      animation:fadeIn .3s ease both;
-    }
-    .channel-card:hover { border-color:var(--border2); }
-    .channel-card::after {
-      content:''; position:absolute; top:0; left:0; right:0; height:2px;
-      background:var(--border); border-radius:2px 2px 0 0; transition:background .25s;
-    }
-    .channel-card.significant { border-color:rgba(255,171,0,.4); background:var(--amber-dim); }
-    .channel-card.significant::after { background:var(--amber); }
-    .channel-card.significant:hover { box-shadow:0 0 20px rgba(255,171,0,.1); }
-    .channel-card.anomaly-flag { border-color:rgba(255,59,59,.3); background:var(--red-dim); }
-    .channel-card.anomaly-flag::after { background:var(--red); }
+button {
+  padding: 5px 12px; border-radius: var(--radius); border: none;
+  font-family: var(--font); font-size: 11px; font-weight: 600; cursor: pointer;
+  transition: all 0.15s; letter-spacing: 0.3px;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+button:hover { filter: brightness(1.15); }
+button:active { transform: scale(0.97); }
+button:disabled { opacity: 0.3; cursor: not-allowed; transform: none; filter: none; }
+.btn-normal  { background: var(--nominal-dim); color: var(--nominal); border: 1px solid var(--border-nominal); }
+.btn-fault   { background: var(--critical-dim); color: var(--critical); border: 1px solid var(--border-critical); }
+.btn-custom  { background: var(--info-dim); color: var(--info); border: 1px solid var(--border-active); }
+.btn-icon    { background: var(--bg-panel-solid); color: var(--text-secondary); border: 1px solid var(--border); padding: 5px 10px; }
+.btn-icon:hover { color: var(--text-primary); border-color: var(--border-light); }
+.btn-copy    { background: var(--bg-panel-solid); color: var(--text-secondary); border: 1px solid var(--border); padding: 4px 10px; font-size: 10px; }
+.btn-copy.copied { color: var(--nominal); border-color: var(--border-nominal); }
+.btn-sm      { padding: 3px 8px; font-size: 10px; }
 
-    .ch-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px; }
-    .ch-name { font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:2px; font-weight:600; }
-    .ch-unit {
-      font-size:9px; color:var(--muted); font-family:var(--mono);
-      background:var(--surface3); padding:1px 6px; border-radius:3px; border:1px solid var(--border);
-    }
-    .ch-alert-tag { font-size:9px; color:var(--amber); text-transform:uppercase; letter-spacing:1px; margin-bottom:4px; font-weight:700; }
-    .ch-value { font-family:var(--mono); font-size:26px; font-weight:700; line-height:1; margin-bottom:4px; letter-spacing:-.5px; }
-    .channel-card.significant .ch-value { color:var(--amber); }
-    .channel-card.anomaly-flag .ch-value { color:var(--red); }
-    .ch-baseline { font-size:10px; color:var(--muted); margin-bottom:10px; font-family:var(--mono); }
+.scenario-strip { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+.scenario-label { font-size: 9px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; margin-right: 3px; flex-shrink: 0; }
+.btn-scenario {
+  background: var(--bg-panel-solid); color: var(--text-secondary);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 4px 10px; font-size: 10px; font-weight: 600; cursor: pointer;
+  transition: all 0.15s; letter-spacing: 0.3px;
+  display: inline-flex; align-items: center; gap: 4px; font-family: var(--font);
+}
+.btn-scenario:hover { border-color: var(--border-light); color: var(--text-primary); background: var(--bg-hover); }
+.btn-scenario:active { transform: scale(0.97); }
+.btn-scenario.sc-nominal  { border-color: rgba(34,197,94,0.2); color: var(--nominal); background: rgba(34,197,94,0.05); }
+.btn-scenario.sc-power    { border-color: rgba(239,68,68,0.2); color: var(--critical); background: rgba(239,68,68,0.05); }
+.btn-scenario.sc-thermal  { border-color: rgba(245,158,11,0.2); color: var(--warning); background: rgba(245,158,11,0.05); }
+.btn-scenario.sc-comms    { border-color: rgba(59,130,246,0.2); color: var(--info); background: rgba(59,130,246,0.05); }
 
-    .dev-bar-track { height:3px; background:var(--surface3); border-radius:2px; overflow:visible; position:relative; margin-bottom:5px; }
-    .dev-bar-center { position:absolute; top:-3px; left:50%; width:1px; height:9px; background:var(--border2); transform:translateX(-50%); }
-    .dev-bar-fill   { position:absolute; top:0; height:3px; border-radius:2px; background:var(--green); transition:width .5s,left .5s,background .5s; }
-    .ch-zscore { font-size:10px; color:var(--muted); font-family:var(--mono); }
-    .ch-zscore .z-val { font-weight:600; }
-    .significant .ch-zscore .z-val  { color:var(--amber); }
-    .anomaly-flag .ch-zscore .z-val { color:var(--red); }
+/* ═══════════════════════════════════════════════════════════════════
+   CUSTOM TELEMETRY INPUT
+═══════════════════════════════════════════════════════════════════ */
+.custom-telemetry { padding: 12px 16px; }
+.custom-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-bottom: 10px; }
+.custom-grid label { color: var(--text-muted); font-size: 9px; text-transform: uppercase; letter-spacing: 1.2px; font-weight: 600; }
+.custom-grid input {
+  display: block; width: 100%; margin-top: 4px; padding: 6px 8px;
+  background: var(--bg-input); color: var(--text-primary);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  font-family: var(--mono); font-size: 12px; transition: border-color 0.15s;
+}
+.custom-grid input:focus { outline: none; border-color: var(--info); box-shadow: 0 0 0 2px rgba(59,130,246,0.1); }
+@media (max-width: 800px) { .custom-grid { grid-template-columns: repeat(2,1fr); } }
+@media (max-width: 500px) { .custom-grid { grid-template-columns: 1fr; } }
 
-    /* ── Panel ──────────────────────────────────────────────────────── */
-    .panel { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); margin-bottom:18px; overflow:hidden; animation:fadeIn .35s ease both; }
-    .panel-head {
-      padding:11px 16px; border-bottom:1px solid var(--border);
-      font-weight:600; font-size:12px; letter-spacing:.3px;
-      display:flex; align-items:center; gap:8px; background:var(--surface2);
-      cursor:pointer; user-select:none; transition:background .15s;
-    }
-    .panel-head:hover { background:var(--surface3); }
-    .panel-head .collapse-arrow { color:var(--muted); font-size:9px; transition:transform .2s; margin-left:auto; }
-    .panel.collapsed .collapse-arrow { transform:rotate(-90deg); }
-    .panel.collapsed .panel-body { display:none; }
-    .panel-body { padding:0; }
-    .panel-body-inner { padding:16px; }
+/* ═══════════════════════════════════════════════════════════════════
+   TELEMETRY CHANNEL CARDS
+═══════════════════════════════════════════════════════════════════ */
+.channels-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr);
+  gap: 8px; transition: opacity 0.15s;
+}
+.channels-grid.transitioning { opacity: 0.3; }
+.channel-card {
+  background: var(--bg-panel); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 12px 14px;
+  position: relative; overflow: hidden;
+  animation: fadeIn 0.3s ease both;
+  transition: border-color 0.3s, box-shadow 0.3s, background 0.3s, transform 0.25s;
+}
+.channel-card::after {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: var(--border); border-radius: 2px 2px 0 0; transition: background 0.3s;
+}
+.channel-card:hover { border-color: var(--border-light); transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+.channel-card.significant { border-color: var(--border-warning); background: var(--warning-dim); }
+.channel-card.significant::after { background: var(--warning); }
+.channel-card.significant:hover { box-shadow: var(--shadow-glow-a); }
+.channel-card:nth-child(1) { animation-delay: 0s; }
+.channel-card:nth-child(2) { animation-delay: 0.05s; }
+.channel-card:nth-child(3) { animation-delay: 0.1s; }
+.channel-card:nth-child(4) { animation-delay: 0.15s; }
 
-    /* ── Evidence table ─────────────────────────────────────────────── */
-    .evidence-table { width:100%; border-collapse:collapse; font-size:12px; }
-    .evidence-table th {
-      text-align:left; padding:7px 12px;
-      font-size:9px; font-weight:700; text-transform:uppercase;
-      letter-spacing:1.5px; color:var(--muted); border-bottom:1px solid var(--border); background:var(--surface2);
-    }
-    .evidence-table td { padding:8px 12px; border-bottom:1px solid var(--border); vertical-align:middle; }
-    .evidence-table tr:last-child td { border-bottom:none; }
-    .evidence-table tbody tr { transition:background .15s; }
-    .evidence-table tbody tr:hover td { background:var(--surface2); }
-    .evidence-table tr.sig-row td { background:rgba(255,171,0,.04); }
-    .evidence-table tr.sig-row:hover td { background:rgba(255,171,0,.08); }
-    .evidence-table tr.sig-row td:first-child { border-left:3px solid var(--amber); }
+.ch-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2px; }
+.ch-name-group { display: flex; align-items: center; gap: 6px; }
+.ch-icon { font-size: 12px; opacity: 0.6; }
+.ch-name { font-size: 9px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600; }
+.ch-unit {
+  font-size: 8px; color: var(--text-dim); font-family: var(--mono);
+  background: rgba(30,50,80,0.4); padding: 1px 5px; border-radius: 3px; border: 1px solid var(--border);
+}
+.ch-subsystem { font-size: 8px; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+.ch-alert-tag { font-size: 8px; color: var(--warning); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 3px; font-weight: 700; display: flex; align-items: center; gap: 3px; }
+.ch-value {
+  font-family: var(--mono); font-size: 24px; font-weight: 700;
+  line-height: 1; margin-bottom: 2px; letter-spacing: -0.5px;
+}
+.channel-card.significant .ch-value { color: var(--warning); }
+.ch-baseline { font-size: 9px; color: var(--text-dim); margin-bottom: 6px; font-family: var(--mono); }
+.ch-sparkline { width: 100%; height: 24px; display: block; margin-bottom: 6px; }
+.dev-bar-track { height: 3px; background: rgba(30,50,80,0.5); border-radius: 2px; overflow: visible; position: relative; margin-bottom: 4px; }
+.dev-bar-center { position: absolute; top: -2px; left: 50%; width: 1px; height: 7px; background: var(--border-light); transform: translateX(-50%); }
+.dev-bar-fill { position: absolute; top: 0; height: 3px; border-radius: 2px; background: var(--nominal); transition: width 0.6s cubic-bezier(.25,.46,.45,.94), left 0.5s ease, background 0.5s ease; }
+.ch-zscore { font-size: 9px; color: var(--text-dim); font-family: var(--mono); }
+.ch-zscore .z-val { font-weight: 600; }
+.significant .ch-zscore .z-val { color: var(--warning); }
+.ch-status-dot {
+  width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0;
+  background: var(--nominal); box-shadow: 0 0 4px rgba(34,197,94,0.3);
+  transition: all 0.3s;
+}
+.significant .ch-status-dot { background: var(--warning); box-shadow: 0 0 4px rgba(245,158,11,0.3); }
 
-    .z-bar-wrap { display:flex; align-items:center; gap:8px; }
-    .z-bar-track { flex:1; height:5px; background:var(--surface3); border-radius:3px; position:relative; }
-    .z-bar-fill  { position:absolute; top:0; height:5px; border-radius:3px; background:var(--blue); transition:width .4s; }
-    .z-bar-fill.high { background:var(--amber); }
-    .z-bar-fill.crit { background:var(--red); }
-    .z-num { font-family:var(--mono); font-size:11px; width:52px; text-align:right; color:var(--text-dim); }
+/* ═══════════════════════════════════════════════════════════════════
+   PANELS (Evidence, Tech, Diagnosis, History)
+═══════════════════════════════════════════════════════════════════ */
+.panel {
+  background: var(--bg-panel); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); margin-bottom: 14px; overflow: hidden;
+  animation: fadeInUp 0.35s ease both;
+}
+.panel-head {
+  padding: 10px 14px; border-bottom: 1px solid var(--border);
+  font-weight: 600; font-size: 11px; letter-spacing: 0.3px;
+  display: flex; align-items: center; gap: 7px; background: var(--bg-elevated);
+  cursor: pointer; user-select: none; transition: background 0.15s;
+}
+.panel-head:hover { background: var(--bg-hover); }
+.panel-head .collapse-arrow { color: var(--text-muted); font-size: 9px; transition: transform 0.2s; margin-left: auto; }
+.panel.collapsed .collapse-arrow { transform: rotate(-90deg); }
+.panel.collapsed .panel-body { display: none; }
+.panel-body { padding: 0; }
+.panel-body-inner { padding: 14px; }
 
-    .sig-badge { display:inline-block; font-size:9px; font-weight:800; padding:2px 7px; border-radius:3px; text-transform:uppercase; letter-spacing:.8px; }
-    .sig-badge.yes { background:rgba(255,171,0,.12); color:var(--amber); border:1px solid rgba(255,171,0,.3); }
-    .sig-badge.no  { background:transparent; color:var(--muted); }
+/* ── Evidence Table ────────────────────────────────────────────── */
+.evidence-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.evidence-table th {
+  text-align: left; padding: 6px 10px;
+  font-size: 8px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 1.5px; color: var(--text-muted); border-bottom: 1px solid var(--border); background: var(--bg-elevated);
+}
+.evidence-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.evidence-table tr:last-child td { border-bottom: none; }
+.evidence-table tbody tr { transition: background 0.15s; animation: fadeIn 0.3s ease both; }
+.evidence-table tbody tr:hover td { background: var(--bg-hover); }
+.evidence-table tr.sig-row td { background: rgba(245,158,11,0.03); }
+.evidence-table tr.sig-row:hover td { background: rgba(245,158,11,0.06); }
+.evidence-table tr.sig-row td:first-child { border-left: 2px solid var(--warning); }
 
-    /* ── Technical details ──────────────────────────────────────────── */
-    .tech-details-body { padding:0; }
-    .tech-raw-grid {
-      display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
-      gap:1px; background:var(--border);
-    }
-    .tech-field {
-      background:var(--surface); padding:10px 14px;
-    }
-    .tech-key  { font-size:9px; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); margin-bottom:3px; font-weight:600; }
-    .tech-val  { font-family:var(--mono); font-size:13px; font-weight:600; color:var(--text); }
-    .tech-val.pos { color:var(--amber); }
-    .tech-val.neg { color:var(--blue-bright); }
-    .tech-val.nom { color:var(--green); }
+.z-bar-wrap { display: flex; align-items: center; gap: 6px; }
+.z-bar-track { flex: 1; height: 4px; background: rgba(30,50,80,0.5); border-radius: 2px; position: relative; }
+.z-bar-fill { position: absolute; top: 0; height: 4px; border-radius: 2px; background: var(--info); transition: width 0.5s cubic-bezier(.25,.46,.45,.94); }
+.z-bar-fill.high { background: var(--warning); }
+.z-bar-fill.crit { background: var(--critical); }
+.z-num { font-family: var(--mono); font-size: 10px; width: 46px; text-align: right; color: var(--text-secondary); }
+.sig-badge { display: inline-block; font-size: 8px; font-weight: 800; padding: 2px 6px; border-radius: 3px; text-transform: uppercase; letter-spacing: 0.8px; }
+.sig-badge.yes { background: rgba(245,158,11,0.1); color: var(--warning); border: 1px solid rgba(245,158,11,0.25); }
+.sig-badge.no  { background: transparent; color: var(--text-dim); }
 
-    /* ── LLM explanation ────────────────────────────────────────────── */
-    .expl-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:18px; }
-    @media (max-width:600px) { .expl-grid { grid-template-columns:1fr; } }
-    .expl-field {}
-    .expl-label { font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); margin-bottom:5px; }
-    .expl-value { font-size:13px; font-weight:500; color:var(--text); }
+/* ── Tech Details ──────────────────────────────────────────────── */
+.tech-raw-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(190px,1fr)); gap: 1px; background: var(--border); }
+.tech-field { background: var(--bg-panel-solid); padding: 10px 12px; }
+.tech-key { font-size: 8px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); margin-bottom: 2px; font-weight: 600; }
+.tech-val { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--text-primary); }
+.tech-val.pos { color: var(--warning); }
+.tech-val.neg { color: #7dd3fc; }
+.tech-val.nom { color: var(--nominal); }
 
-    .sev-badge,.conf-badge {
-      display:inline-block; padding:3px 10px; border-radius:4px;
-      font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.8px;
-    }
-    .sev-low      { background:rgba(0,230,118,.1);  color:var(--green);      border:1px solid rgba(0,230,118,.25); }
-    .sev-medium   { background:rgba(255,171,0,.1);  color:var(--amber);      border:1px solid rgba(255,171,0,.25); }
-    .sev-high     { background:rgba(255,143,0,.1);  color:#ff8f00;           border:1px solid rgba(255,143,0,.25); }
-    .sev-critical { background:rgba(255,59,59,.12); color:var(--red);        border:1px solid rgba(255,59,59,.3);  }
-    .conf-low     { background:var(--surface3);     color:var(--muted);      border:1px solid var(--border);       }
-    .conf-medium  { background:rgba(68,138,255,.1); color:var(--blue);       border:1px solid rgba(68,138,255,.25);}
-    .conf-high    { background:rgba(0,230,118,.1);  color:var(--green);      border:1px solid rgba(0,230,118,.25); }
+/* ═══════════════════════════════════════════════════════════════════
+   AI INVESTIGATION PANEL
+═══════════════════════════════════════════════════════════════════ */
+.diag-head-row { display: flex; align-items: center; gap: 7px; width: 100%; }
+.diag-title { font-weight: 600; font-size: 11px; letter-spacing: 0.3px; }
+.llm-provider-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 9px; font-weight: 600; letter-spacing: 0.5px;
+  padding: 2px 8px; border-radius: 10px; margin-left: auto;
+}
+.llm-provider-badge.watsonx  { background: rgba(59,130,246,0.08); color: #7dd3fc; border: 1px solid rgba(59,130,246,0.25); }
+.llm-provider-badge.mock     { background: var(--bg-elevated); color: var(--text-muted); border: 1px solid var(--border); }
+.llm-provider-badge.fallback { background: rgba(245,158,11,0.08); color: var(--warning); border: 1px solid rgba(245,158,11,0.25); }
+.llm-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+.watsonx .llm-dot  { background: var(--info); box-shadow: 0 0 3px var(--info); }
+.mock    .llm-dot  { background: var(--text-dim); }
+.fallback .llm-dot { background: var(--warning); }
 
-    .expl-summary {
-      background:var(--surface2); border-left:3px solid var(--blue);
-      padding:12px 15px; border-radius:0 var(--radius) var(--radius) 0;
-      font-size:13px; line-height:1.75; margin-bottom:18px; color:var(--text);
-    }
-    .expl-summary.fallback-summary { border-left-color:var(--amber); color:var(--text-dim); }
+.expl-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+@media (max-width: 600px) { .expl-grid { grid-template-columns: 1fr; } }
+.expl-label { font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); margin-bottom: 4px; }
+.expl-value { font-size: 12px; font-weight: 500; color: var(--text-primary); }
+.expl-summary {
+  background: var(--bg-elevated); border-left: 3px solid var(--info);
+  padding: 10px 14px; border-radius: 0 var(--radius) var(--radius) 0;
+  font-size: 12px; line-height: 1.75; margin-bottom: 14px; color: var(--text-primary);
+}
+.expl-summary.fallback-summary { border-left-color: var(--warning); color: var(--text-secondary); }
+.sev-badge, .conf-badge {
+  display: inline-block; padding: 2px 8px; border-radius: 4px;
+  font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px;
+}
+.sev-low      { background: rgba(34,197,94,0.08); color: var(--nominal); border: 1px solid rgba(34,197,94,0.2); }
+.sev-medium   { background: rgba(245,158,11,0.08); color: var(--warning); border: 1px solid rgba(245,158,11,0.2); }
+.sev-high     { background: rgba(255,143,0,0.08); color: #ff8f00; border: 1px solid rgba(255,143,0,0.2); }
+.sev-critical { background: rgba(239,68,68,0.08); color: var(--critical); border: 1px solid rgba(239,68,68,0.25); }
+.conf-low     { background: var(--bg-elevated); color: var(--text-muted); border: 1px solid var(--border); }
+.conf-medium  { background: rgba(59,130,246,0.08); color: var(--info); border: 1px solid rgba(59,130,246,0.2); }
+.conf-high    { background: rgba(34,197,94,0.08); color: var(--nominal); border: 1px solid rgba(34,197,94,0.2); }
+.actions-list { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+.actions-list li {
+  display: flex; gap: 8px; align-items: flex-start;
+  font-size: 11px; line-height: 1.6; padding: 7px 10px; border-radius: var(--radius);
+  background: var(--bg-elevated); border: 1px solid var(--border);
+  transition: border-color 0.15s, background 0.15s;
+  animation: slideIn 0.2s ease both;
+}
+.actions-list li:hover { background: var(--bg-hover); border-color: var(--border-light); }
+.action-num {
+  flex-shrink: 0; width: 18px; height: 18px;
+  background: var(--info-dim); color: var(--info); border: 1px solid rgba(59,130,246,0.25);
+  border-radius: 50%; font-size: 9px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center; margin-top: 1px;
+}
+.analysis-toolbar {
+  display: flex; justify-content: flex-end; gap: 6px;
+  padding: 6px 14px; border-bottom: 1px solid var(--border); background: var(--bg-elevated);
+}
 
-    .actions-list { list-style:none; display:flex; flex-direction:column; gap:6px; }
-    .actions-list li {
-      display:flex; gap:10px; align-items:flex-start;
-      font-size:12px; line-height:1.6; padding:8px 10px; border-radius:var(--radius);
-      background:var(--surface2); border:1px solid var(--border);
-      transition:border-color .15s, background .15s;
-      animation:slidein .2s ease both;
-    }
-    .actions-list li:hover { background:var(--surface3); border-color:var(--border2); }
-    .action-num {
-      flex-shrink:0; width:20px; height:20px;
-      background:var(--blue-dim); color:var(--blue); border:1px solid rgba(68,138,255,.3);
-      border-radius:50%; font-size:10px; font-weight:800;
-      display:flex; align-items:center; justify-content:center; margin-top:1px;
-    }
+/* ═══════════════════════════════════════════════════════════════════
+   AI PROGRESS ANIMATION
+═══════════════════════════════════════════════════════════════════ */
+.ai-progress { padding: 16px 20px; }
+.ai-progress-title {
+  font-size: 9px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 2px; color: var(--text-muted); margin-bottom: 12px;
+  display: flex; align-items: center; gap: 6px;
+}
+.ai-progress-title::before { content:''; width:3px; height:10px; background:var(--info); border-radius:2px; }
+.ai-step {
+  display: flex; align-items: center; gap: 10px; padding: 6px 0;
+  opacity: 0.25; transition: opacity 0.3s;
+}
+.ai-step.active { opacity: 1; }
+.ai-step.done   { opacity: 0.7; }
+.ai-step-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  border: 1.5px solid var(--text-dim); background: transparent;
+  transition: all 0.3s;
+}
+.ai-step.active .ai-step-dot { border-color: var(--info); background: var(--info); box-shadow: 0 0 6px var(--info); animation: pulse 1s infinite; }
+.ai-step.done .ai-step-dot   { border-color: var(--nominal); background: var(--nominal); box-shadow: none; animation: none; }
+.ai-step-text { font-size: 11px; color: var(--text-secondary); font-weight: 500; }
+.ai-step.active .ai-step-text { color: var(--text-primary); }
+.ai-step-line { width: 1px; height: 10px; background: var(--border); margin-left: 3.5px; }
 
-    /* ── LLM engine badge ───────────────────────────────────────────── */
-    .llm-provider-badge {
-      display:inline-flex; align-items:center; gap:5px;
-      font-size:10px; font-weight:600; letter-spacing:.5px;
-      padding:2px 9px; border-radius:10px; margin-left:auto;
-    }
-    .llm-provider-badge.watsonx { background:rgba(68,138,255,.1); color:var(--blue-bright); border:1px solid rgba(68,138,255,.3); }
-    .llm-provider-badge.mock    { background:var(--surface3); color:var(--muted); border:1px solid var(--border); }
-    .llm-provider-badge.fallback{ background:rgba(255,171,0,.1); color:var(--amber); border:1px solid rgba(255,171,0,.3); }
-    .llm-dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; }
-    .watsonx .llm-dot  { background:var(--blue); box-shadow:0 0 4px var(--blue); }
-    .mock    .llm-dot  { background:var(--muted); }
-    .fallback .llm-dot { background:var(--amber); }
+/* ═══════════════════════════════════════════════════════════════════
+   EVENT TIMELINE
+═══════════════════════════════════════════════════════════════════ */
+.timeline-section { margin-top: 8px; }
+.timeline-list { display: flex; flex-direction: column; gap: 0; position: relative; padding-left: 20px; }
+.timeline-list::before {
+  content: ''; position: absolute; left: 3px; top: 4px; bottom: 4px;
+  width: 1px; background: var(--border);
+}
+.tl-item {
+  display: flex; align-items: flex-start; gap: 10px; padding: 6px 0;
+  font-size: 11px; position: relative; animation: fadeIn 0.25s ease both;
+}
+.tl-dot {
+  width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; margin-top: 4px;
+  position: absolute; left: -20px;
+  border: 1.5px solid var(--text-dim); background: var(--bg-primary);
+}
+.tl-dot.nominal { border-color: var(--nominal); background: var(--nominal); }
+.tl-dot.anomaly { border-color: var(--critical); background: var(--critical); }
+.tl-dot.info    { border-color: var(--info); background: var(--info); }
+.tl-ts { font-family: var(--mono); font-size: 9px; color: var(--text-dim); min-width: 55px; flex-shrink: 0; margin-top: 1px; }
+.tl-msg { color: var(--text-secondary); }
+.tl-msg span { color: var(--text-primary); font-weight: 500; }
+.tl-empty { color: var(--text-dim); font-size: 11px; font-style: italic; padding: 12px 0 12px 20px; }
 
-    /* ── Diagnosis panel head ───────────────────────────────────────── */
-    .diag-head-row { display:flex; align-items:center; gap:8px; width:100%; }
-    .diag-title { font-weight:600; font-size:12px; letter-spacing:.3px; }
+/* ═══════════════════════════════════════════════════════════════════
+   HISTORY PANEL
+═══════════════════════════════════════════════════════════════════ */
+.history-list { display: flex; flex-direction: column; gap: 1px; background: var(--border); }
+.history-item {
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+  background: var(--bg-panel-solid); cursor: pointer; transition: background 0.15s;
+  font-size: 11px; animation: fadeIn 0.25s ease both;
+}
+.history-item:hover { background: var(--bg-hover); }
+.history-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.history-dot.nominal { background: var(--nominal); }
+.history-dot.anomaly { background: var(--critical); }
+.history-sc { font-family: var(--mono); font-size: 10px; color: var(--text-secondary); min-width: 46px; }
+.history-ts { font-family: var(--mono); font-size: 9px; color: var(--text-muted); flex: 1; }
+.history-status { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; }
+.history-status.anomaly { color: var(--critical); }
+.history-status.nominal { color: var(--nominal); }
+.history-score { font-family: var(--mono); font-size: 9px; color: var(--text-muted); }
+.history-empty { padding: 14px 12px; color: var(--text-dim); font-size: 11px; font-style: italic; }
+.history-replay {
+  margin-left: auto; background: transparent; border: 1px solid var(--border); color: var(--text-dim);
+  padding: 2px 6px; font-size: 9px; border-radius: 4px; cursor: pointer; white-space: nowrap; font-family: var(--font);
+}
+.history-replay:hover { border-color: var(--border-light); color: var(--text-secondary); }
+.history-clear-row { display: flex; justify-content: flex-end; padding: 5px 12px; background: var(--bg-elevated); border-top: 1px solid var(--border); }
 
-    /* ── Toolbar ────────────────────────────────────────────────────── */
-    .analysis-toolbar {
-      display:flex; justify-content:flex-end; gap:8px;
-      padding:8px 16px; border-bottom:1px solid var(--border); background:var(--surface2);
-    }
+/* ═══════════════════════════════════════════════════════════════════
+   LOADING OVERLAY
+═══════════════════════════════════════════════════════════════════ */
+.loading-overlay {
+  position: fixed; inset: 0; background: rgba(3,7,18,0.82);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 9000; backdrop-filter: blur(8px);
+}
+.loading-box {
+  background: var(--bg-panel-solid); border: 1px solid var(--border-light);
+  border-radius: var(--radius-xl); padding: 28px 40px;
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  box-shadow: var(--shadow-lg);
+}
+.loading-orbital { position: relative; width: 40px; height: 40px; }
+.loading-orbital-ring {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 2px solid transparent;
+}
+.loading-orbital-ring:nth-child(1) { border-top-color: var(--info); animation: spin 0.7s linear infinite; }
+.loading-orbital-ring:nth-child(2) { border-right-color: var(--cyan); animation: spin 1.1s linear infinite reverse; inset: 5px; }
+.loading-orbital-ring:nth-child(3) { border-bottom-color: rgba(59,130,246,0.3); animation: spin 1.6s linear infinite; inset: 10px; }
+.loading-title { font-size: 10px; text-transform: uppercase; letter-spacing: 3px; color: var(--text-secondary); }
+.loading-sub   { font-size: 8px; text-transform: uppercase; letter-spacing: 2px; color: var(--text-muted); margin-top: -6px; }
+.loading-bar   { width: 160px; height: 2px; background: var(--border); border-radius: 1px; overflow: hidden; }
+.loading-bar-fill { height: 100%; background: linear-gradient(90deg, var(--info), var(--cyan)); border-radius: 1px; animation: loadbar 1.4s ease-in-out infinite; }
 
-    /* ── History panel ──────────────────────────────────────────────── */
-    .history-list { display:flex; flex-direction:column; gap:1px; background:var(--border); }
-    .history-item {
-      display:flex; align-items:center; gap:12px; padding:10px 14px;
-      background:var(--surface); cursor:pointer; transition:background .15s;
-      font-size:12px;
-    }
-    .history-item:hover { background:var(--surface3); }
-    .history-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
-    .history-dot.nominal { background:var(--green); }
-    .history-dot.anomaly { background:var(--red); }
-    .history-sc   { font-family:var(--mono); font-size:11px; color:var(--text-dim); min-width:52px; }
-    .history-ts   { font-family:var(--mono); font-size:10px; color:var(--muted); flex:1; }
-    .history-status { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; }
-    .history-status.anomaly { color:var(--red); }
-    .history-status.nominal { color:var(--green); }
-    .history-score { font-family:var(--mono); font-size:10px; color:var(--muted); }
-    .history-empty { padding:18px 14px; color:var(--muted); font-size:12px; font-style:italic; }
-    .history-replay {
-      margin-left:auto; background:transparent; border:1px solid var(--border); color:var(--muted);
-      padding:2px 8px; font-size:10px; border-radius:4px; cursor:pointer; white-space:nowrap;
-    }
-    .history-replay:hover { border-color:var(--border2); color:var(--text); }
-    .history-clear-row {
-      display:flex; justify-content:flex-end; padding:6px 14px;
-      background:var(--surface2); border-top:1px solid var(--border);
-    }
+/* ── Toast ──────────────────────────────────────────────────────── */
+.toast {
+  position: fixed; bottom: 20px; right: 20px;
+  background: var(--bg-elevated); border: 1px solid var(--border-light);
+  border-radius: var(--radius); padding: 8px 14px;
+  font-size: 11px; color: var(--text-primary); z-index: 9999; pointer-events: none;
+  opacity: 0; transform: translateY(4px); transition: opacity 0.2s, transform 0.2s;
+  backdrop-filter: blur(8px);
+}
+.toast.show { opacity: 1; transform: translateY(0); }
 
-    /* ── Hidden ─────────────────────────────────────────────────────── */
-    .hidden { display:none !important; }
+/* ── Footer ─────────────────────────────────────────────────────── */
+footer {
+  margin-top: 40px; padding-top: 12px; border-top: 1px solid var(--border);
+  text-align: center; font-size: 9px; color: var(--text-dim); letter-spacing: 1px;
+}
 
-    /* ── Loading overlay ────────────────────────────────────────────── */
-    .loading-overlay {
-      position:fixed; inset:0; background:rgba(6,10,18,.82);
-      display:flex; align-items:center; justify-content:center;
-      z-index:9000; backdrop-filter:blur(8px);
-    }
-    .loading-box {
-      background:var(--surface); border:1px solid var(--border2);
-      border-radius:var(--radius-lg); padding:32px 44px;
-      display:flex; flex-direction:column; align-items:center; gap:18px;
-      box-shadow:0 0 40px rgba(68,138,255,.1);
-    }
-    .loading-orbital {
-      position:relative; width:44px; height:44px;
-    }
-    .loading-orbital-ring {
-      position:absolute; inset:0; border-radius:50%;
-      border:2px solid transparent;
-    }
-    .loading-orbital-ring:nth-child(1) { border-top-color:var(--blue); animation:spin .7s linear infinite; }
-    .loading-orbital-ring:nth-child(2) { border-right-color:var(--cyan); animation:spin 1.1s linear infinite reverse; inset:5px; }
-    .loading-orbital-ring:nth-child(3) { border-bottom-color:rgba(68,138,255,.3); animation:spin 1.6s linear infinite; inset:10px; }
-    .loading-title { font-size:11px; text-transform:uppercase; letter-spacing:3px; color:var(--text-dim); }
-    .loading-sub   { font-size:9px; text-transform:uppercase; letter-spacing:2px; color:var(--muted); margin-top:-8px; }
-    .loading-bar   { width:180px; height:2px; background:var(--border); border-radius:1px; overflow:hidden; }
-    .loading-bar-fill { height:100%; background:linear-gradient(90deg,var(--blue),var(--cyan)); border-radius:1px; animation:loadbar 1.4s ease-in-out infinite; }
-    @keyframes loadbar { 0% { width:0%; margin-left:0; } 50% { width:60%; margin-left:20%; } 100% { width:0%; margin-left:100%; } }
+/* ── Utility ────────────────────────────────────────────────────── */
+.hidden { display: none !important; }
 
-    /* ── Toast ──────────────────────────────────────────────────────── */
-    .toast {
-      position:fixed; bottom:24px; right:24px;
-      background:var(--surface3); border:1px solid var(--border2);
-      border-radius:var(--radius); padding:9px 16px;
-      font-size:12px; color:var(--text); z-index:9999; pointer-events:none;
-      opacity:0; transform:translateY(6px); transition:opacity .2s,transform .2s;
-    }
-    .toast.show { opacity:1; transform:translateY(0); }
+/* ── Scrollbar ──────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--bg-primary); }
+::-webkit-scrollbar-thumb { background: rgba(50,80,120,0.4); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(60,100,150,0.5); }
 
-    /* ── Scrollbar ──────────────────────────────────────────────────── */
-    ::-webkit-scrollbar { width:5px; height:5px; }
-    ::-webkit-scrollbar-track { background:var(--bg); }
-    ::-webkit-scrollbar-thumb { background:var(--surface3); border-radius:3px; }
-    ::-webkit-scrollbar-thumb:hover { background:var(--border2); }
+/* ═══════════════════════════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════════════════════════ */
+@media (max-width: 1024px) {
+  .dashboard-grid { grid-template-columns: 1fr; }
+  .dashboard-left { flex-direction: row; gap: 12px; }
+  .spacecraft-panel { flex: 1; min-width: 0; }
+  .system-health { flex: 1; min-width: 0; }
+  .channels-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 768px) {
+  .dashboard-left { flex-direction: column; }
+  .channels-grid { grid-template-columns: repeat(2, 1fr); }
+  .expl-grid { grid-template-columns: 1fr; }
+  .status-label { font-size: 14px; }
+  .ch-value { font-size: 20px; }
+}
+@media (max-width: 500px) {
+  .channels-grid { grid-template-columns: 1fr; }
+  .controls-strip { gap: 4px; }
+  .scenario-strip { gap: 3px; }
+  .subsystem-legend { grid-template-columns: 1fr 1fr; }
+  #spacecraft-svg { max-width: 240px; }
+}
 
-    /* ── Footer ─────────────────────────────────────────────────────── */
-    footer {
-      margin-top:56px; padding-top:14px; border-top:1px solid var(--border);
-      text-align:center; font-size:9px; color:var(--muted); letter-spacing:1px;
-    }
+/* ═══════════════════════════════════════════════════════════════════
+   ACCESSIBILITY — prefers-reduced-motion
+═══════════════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  .orbit-group { animation: none !important; }
+}
 
-    /* ── Responsive ─────────────────────────────────────────────────── */
-    @media (max-width:640px) {
-      .status-label  { font-size:16px; }
-      .ch-value      { font-size:22px; }
-      .controls-strip{ gap:6px; }
-      .scenario-strip{ gap:4px; }
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-       REACT BITS-INSPIRED ANIMATION LAYER
-       Purely presentational — never controls app state or API.
-    ══════════════════════════════════════════════════════════════ */
-
-    /* ── Title glow (Spotlight Card inspired) ───────────────────── */
-    @keyframes titleGlow {
-      0%, 100% { text-shadow: 0 0 6px rgba(68,138,255,.15), 0 0 20px rgba(68,138,255,.05); }
-      50%      { text-shadow: 0 0 10px rgba(68,138,255,.3), 0 0 30px rgba(68,138,255,.1); }
-    }
-    .logo-text {
-      animation: titleGlow 3s ease-in-out infinite;
-    }
-    .logo-icon {
-      transition: box-shadow .4s ease, transform .3s ease;
-    }
-    .logo-icon:hover {
-      box-shadow: 0 0 20px rgba(68,138,255,.5), 0 0 40px rgba(68,138,255,.15);
-      transform: scale(1.05);
-    }
-
-    /* ── Card entrance stagger (Animated Content / Fade Content) ── */
-    .channel-card:nth-child(1) { animation-delay: 0s; }
-    .channel-card:nth-child(2) { animation-delay: 0.06s; }
-    .channel-card:nth-child(3) { animation-delay: 0.12s; }
-    .channel-card:nth-child(4) { animation-delay: 0.18s; }
-
-    /* ── Card hover glare (Glare Hover inspired) ─────────────────── */
-    .channel-card::before {
-      content: '';
-      position: absolute;
-      top: 0; left: -100%; width: 50%; height: 100%;
-      background: linear-gradient(
-        105deg,
-        transparent 30%,
-        rgba(200,212,236,.04) 45%,
-        rgba(200,212,236,.07) 50%,
-        rgba(200,212,236,.04) 55%,
-        transparent 70%
-      );
-      transition: left .5s ease;
-      pointer-events: none;
-      z-index: 1;
-    }
-    .channel-card:hover::before {
-      left: 120%;
-    }
-    .channel-card:hover {
-      box-shadow: 0 0 18px rgba(68,138,255,.06), 0 2px 12px rgba(0,0,0,.15);
-      transform: translateY(-1px);
-    }
-    .channel-card {
-      transition: border-color .25s, box-shadow .35s ease, background .25s, transform .25s ease;
-    }
-
-    /* ── Banner entrance (Animated Content) ──────────────────────── */
-    @keyframes bannerSlideIn {
-      from { opacity: 0; transform: scale(0.985) translateY(4px); }
-      to   { opacity: 1; transform: none; }
-    }
-    .status-banner.nominal,
-    .status-banner.anomaly {
-      animation: bannerSlideIn .35s ease-out both;
-    }
-
-    /* ── Restrained anomaly status-dot pulse refinement ─────────── */
-    .anomaly .status-dot {
-      animation: pulse 1.8s ease-in-out infinite;
-    }
-
-    /* ── Z-score bar animation from zero (Animated Content) ────── */
-    .z-bar-fill,
-    .dev-bar-fill {
-      transition: width .6s cubic-bezier(.25,.46,.45,.94), left .5s ease, background .5s ease;
-    }
-
-    /* ── LLM explanation reveal (Fade Content / Scroll Reveal) ─── */
-    @keyframes revealUp {
-      from { opacity: 0; transform: translateY(14px); }
-      to   { opacity: 1; transform: none; }
-    }
-    #explanation-section:not(.hidden) {
-      animation: revealUp .4s ease-out both;
-    }
-    #evidence-section:not(.hidden) {
-      animation: revealUp .35s ease-out both;
-    }
-
-    /* ── Staggered recommended actions (Animated List) ─────────── */
-    .actions-list li {
-      opacity: 0;
-      animation: slidein .25s ease both;
-    }
-
-    /* ── History entry animation (Animated List) ───────────────── */
-    @keyframes historySlideIn {
-      from { opacity: 0; transform: translateX(-10px); }
-      to   { opacity: 1; transform: none; }
-    }
-    .history-item {
-      animation: historySlideIn .25s ease both;
-    }
-
-    /* ── Background grid pulse ambience ──────────────────────────── */
-    @keyframes gridPulse {
-      0%, 100% { opacity: .15; }
-      50%      { opacity: .25; }
-    }
-    body::before {
-      animation: gridPulse 8s ease-in-out infinite;
-    }
-
-    /* ── Scenario switch transition (Fade Content) ───────────────── */
-    .channels-grid {
-      transition: opacity .15s ease;
-    }
-    .channels-grid.transitioning {
-      opacity: 0.3;
-    }
-
-    /* ── Score pill pop-in ──────────────────────────────────────── */
-    @keyframes popIn {
-      from { opacity: 0; transform: scale(0.8); }
-      to   { opacity: 1; transform: none; }
-    }
-    .score-pill {
-      animation: popIn .3s ease-out both;
-    }
-
-    /* ── Evidence table row stagger ─────────────────────────────── */
-    .evidence-table tbody tr {
-      animation: fadeIn .3s ease both;
-    }
-
-    /* ═══ prefers-reduced-motion: RESPECT USER PREFERENCE ═══════ */
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        animation-delay: 0ms !important;
-        transition-duration: 0.01ms !important;
-      }
-    }
+/* ── Focus States ───────────────────────────────────────────────── */
+button:focus-visible, input:focus-visible {
+  outline: 2px solid var(--info); outline-offset: 2px;
+}
   </style>
 </head>
 <body>
 
-<!-- ── 8-bit pixel starfield canvas ─────────────────────────────── -->
-<canvas id="starfield" style="position:fixed;inset:0;z-index:-1;pointer-events:none;"></canvas>
-
+<!-- ── Starfield canvas ──────────────────────────────────────────── -->
+<canvas id="starfield" style="position:fixed;inset:0;z-index:-1;pointer-events:none;" aria-hidden="true"></canvas>
 
 <!-- ── Loading overlay ───────────────────────────────────────────── -->
-<div id="loading" class="loading-overlay hidden">
+<div id="loading" class="loading-overlay hidden" role="status" aria-label="Analyzing telemetry">
   <div class="loading-box">
-    <div class="loading-orbital">
-      <div class="loading-orbital-ring"></div>
-      <div class="loading-orbital-ring"></div>
-      <div class="loading-orbital-ring"></div>
-    </div>
+    <div class="loading-orbital"><div class="loading-orbital-ring"></div><div class="loading-orbital-ring"></div><div class="loading-orbital-ring"></div></div>
     <div class="loading-title">Analyzing Telemetry</div>
     <div class="loading-sub">Isolation Forest · LLM Diagnosis</div>
     <div class="loading-bar"><div class="loading-bar-fill"></div></div>
   </div>
 </div>
 
-<!-- ── Toast ─────────────────────────────────────────────────────── -->
-<div id="toast" class="toast"></div>
+<!-- ── Toast ──────────────────────────────────────────────────────── -->
+<div id="toast" class="toast" role="alert"></div>
 
-<div class="page">
+<div class="app">
 
-  <!-- ── Header ────────────────────────────────────────────────────── -->
-  <header>
-    <div class="logo">
-      <div class="logo-icon">&#9732;</div>
-      <div>
-        <div class="logo-text">OrbitGuard</div>
-        <div class="logo-sub">Spacecraft Telemetry Monitor</div>
+  <!-- ═══ HEADER ═══════════════════════════════════════════════════ -->
+  <header class="app-header">
+    <div class="header-left">
+      <div class="logo">
+        <div class="logo-icon" aria-hidden="true">&#9732;</div>
+        <div>
+          <div class="logo-text">OrbitGuard</div>
+          <div class="logo-sub">Mission Control</div>
+        </div>
+      </div>
+      <div class="header-status" id="header-status">
+        <div class="header-status-dot" id="header-status-dot"></div>
+        <span id="header-status-text">STANDBY</span>
       </div>
     </div>
     <div class="header-right">
       <div class="last-analyzed-badge" id="last-analyzed-badge">Last analyzed: —</div>
-      <div class="utc-clock" id="clock">--:--:-- UTC</div>
+      <div class="utc-clock" id="clock" aria-label="UTC time">--:--:-- UTC</div>
       <div class="ibm-badge">IBM AI Builders</div>
     </div>
   </header>
 
-  <!-- ── Demo controls ─────────────────────────────────────────────── -->
-  <div class="controls-strip">
-    <span class="strip-label">Send</span>
-    <button class="btn-normal" id="btn-normal" onclick="sendNormal()">&#10003; Normal Reading</button>
-    <button class="btn-fault"  id="btn-fault"  onclick="sendFault()">&#9888; Simulate Fault</button>
-    <div class="sep"></div>
-    <button class="btn-icon" id="btn-reanalyze" onclick="reanalyze()" title="Re-send last payload">&#8635; Re-analyze</button>
-  </div>
+  <main>
+    <!-- ═══ DASHBOARD GRID ═════════════════════════════════════════ -->
+    <div class="dashboard-grid">
 
-  <!-- ── Scenario presets ──────────────────────────────────────────── -->
-  <div class="scenario-strip">
-    <span class="scenario-label">Scenarios</span>
-    <button class="btn-scenario sc-nominal" onclick="applyScenario('nominal')">&#9675; Nominal</button>
-    <button class="btn-scenario sc-power"   onclick="applyScenario('power')">&#9889; Power Anomaly</button>
-    <button class="btn-scenario sc-thermal" onclick="applyScenario('thermal')">&#9651; Thermal Anomaly</button>
-    <button class="btn-scenario sc-comms"   onclick="applyScenario('comms')">&#9474; Comms Anomaly</button>
-  </div>
+      <!-- ── LEFT COLUMN ─────────────────────────────────────────── -->
+      <div class="dashboard-left">
 
-  <!-- ── Custom telemetry ──────────────────────────────────────────── -->
-  <div class="custom-telemetry">
-    <div class="section-title">Custom Telemetry Input</div>
-    <div class="custom-grid">
-      <label>Battery Voltage (V)
-        <input id="input-battery"     type="number" step="0.1"   value="28.5">
-      </label>
-      <label>Temperature (°C)
-        <input id="input-temperature" type="number" step="0.1"   value="22.0">
-      </label>
-      <label>Signal Strength (dBm)
-        <input id="input-signal"      type="number" step="0.1"   value="-85.0">
-      </label>
-      <label>Attitude Error (deg)
-        <input id="input-attitude"    type="number" step="0.001" value="0.05">
-      </label>
-    </div>
-    <button class="btn-custom" id="btn-custom" onclick="sendCustomTelemetry()">&#9654; Analyze Custom Telemetry</button>
-  </div>
+        <!-- Spacecraft Visualization -->
+        <div class="spacecraft-panel glass-panel">
+          <div class="panel-label">Spacecraft Status</div>
+          <svg id="spacecraft-svg" viewBox="0 0 300 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Spacecraft visualization showing subsystem status">
+            <defs>
+              <radialGradient id="earthGrad" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#1e3a5f"/><stop offset="100%" stop-color="#0a1628"/></radialGradient>
+              <filter id="glow"><feGaussianBlur stdDeviation="2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            </defs>
+            <!-- Earth (background) -->
+            <circle class="sv-earth" cx="150" cy="250" r="22"/>
+            <text x="150" y="254" font-family="var(--mono)" font-size="7" fill="rgba(100,116,139,0.4)" text-anchor="middle" letter-spacing="1">EARTH</text>
+            <!-- Orbital ring -->
+            <g class="orbit-group">
+              <ellipse class="sv-orbit" cx="150" cy="250" rx="120" ry="35"/>
+              <circle class="sv-orbit-dot" cx="270" cy="250" r="2.5"/>
+            </g>
+            <!-- Spacecraft -->
+            <g id="spacecraft-group" transform="translate(150,120)">
+              <!-- Solar Panel Left -->
+              <g id="sv-power" class="sv-subsystem">
+                <rect class="sv-panel-l" x="-120" y="-10" width="80" height="20" rx="2"/>
+                <line class="sv-cell-line" x1="-100" y1="-10" x2="-100" y2="10"/>
+                <line class="sv-cell-line" x1="-80" y1="-10" x2="-80" y2="10"/>
+                <line class="sv-cell-line" x1="-60" y1="-10" x2="-60" y2="10"/>
+                <!-- Panel boom -->
+                <rect x="-40" y="-3" width="8" height="6" rx="1" fill="rgba(20,40,70,0.6)" stroke="rgba(59,130,246,0.15)" stroke-width="0.5"/>
+              </g>
+              <!-- Solar Panel Right -->
+              <g class="sv-subsystem" style="pointer-events:none">
+                <rect class="sv-panel-r" x="40" y="-10" width="80" height="20" rx="2"/>
+                <line class="sv-cell-line" x1="60" y1="-10" x2="60" y2="10"/>
+                <line class="sv-cell-line" x1="80" y1="-10" x2="80" y2="10"/>
+                <line class="sv-cell-line" x1="100" y1="-10" x2="100" y2="10"/>
+                <rect x="32" y="-3" width="8" height="6" rx="1" fill="rgba(20,40,70,0.6)" stroke="rgba(59,130,246,0.15)" stroke-width="0.5"/>
+              </g>
+              <!-- Main Body -->
+              <g id="sv-thermal" class="sv-subsystem">
+                <rect class="sv-body" x="-32" y="-40" width="64" height="80" rx="4"/>
+                <!-- Body detail lines -->
+                <line x1="-32" y1="-10" x2="32" y2="-10" stroke="rgba(59,130,246,0.08)" stroke-width="0.5"/>
+                <line x1="-32" y1="10" x2="32" y2="10" stroke="rgba(59,130,246,0.08)" stroke-width="0.5"/>
+                <!-- Center marker -->
+                <circle cx="0" cy="0" r="3" fill="none" stroke="rgba(59,130,246,0.15)" stroke-width="0.5"/>
+                <circle cx="0" cy="0" r="1" fill="rgba(59,130,246,0.2)"/>
+                <!-- Label -->
+                <text x="0" y="30" class="sv-label">OG-1</text>
+              </g>
+              <!-- Antenna / Communications -->
+              <g id="sv-comms" class="sv-subsystem">
+                <line class="sv-antenna" x1="0" y1="-40" x2="0" y2="-62"/>
+                <circle class="sv-antenna-fill" cx="0" cy="-68" r="10"/>
+                <circle cx="0" cy="-68" r="3" fill="rgba(59,130,246,0.15)" stroke="rgba(59,130,246,0.2)" stroke-width="0.5"/>
+              </g>
+              <!-- Thrusters / ADCS -->
+              <g id="sv-adcs" class="sv-subsystem">
+                <polygon class="sv-thruster" points="-14,40 -6,52 2,40"/>
+                <polygon class="sv-thruster" points="-2,40 6,52 14,40"/>
+              </g>
+              <!-- Navigation lights -->
+              <circle class="sv-nav-light" cx="-120" cy="0" r="1.5"/>
+              <circle class="sv-nav-light" cx="120" cy="0" r="1.5"/>
+              <circle class="sv-nav-light-r" cx="0" cy="-68" r="1"/>
+            </g>
+          </svg>
+          <div class="subsystem-legend">
+            <div class="sl-item" id="sl-power"><div class="sl-dot"></div><div class="sl-name">Power</div></div>
+            <div class="sl-item" id="sl-thermal"><div class="sl-dot"></div><div class="sl-name">Thermal</div></div>
+            <div class="sl-item" id="sl-comms"><div class="sl-dot"></div><div class="sl-name">Comms</div></div>
+            <div class="sl-item" id="sl-adcs"><div class="sl-dot"></div><div class="sl-name">ADCS</div></div>
+          </div>
+        </div>
 
-  <!-- ── Status banner ─────────────────────────────────────────────── -->
-  <div class="status-banner" id="status-banner">
-    <div class="status-left">
-      <div class="status-dot"></div>
-      <div>
-        <div class="status-label" id="status-label">AWAITING DATA</div>
-        <div class="status-meta"  id="status-meta">Send a telemetry reading using the controls above</div>
-      </div>
-    </div>
-    <div class="status-right">
-      <div class="score-pill" id="score-pill" style="display:none">
-        <span class="score-label">Anomaly Score</span>
-        <span class="score-val" id="score-val">—</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- ── Telemetry channels ────────────────────────────────────────── -->
-  <div class="section-title">Telemetry Channels</div>
-  <div class="channels-grid" id="channels-grid">
-    <div class="channel-card"><div class="ch-name">Battery Voltage</div><div class="ch-value" style="color:var(--muted)">—</div></div>
-    <div class="channel-card"><div class="ch-name">Temperature</div><div class="ch-value" style="color:var(--muted)">—</div></div>
-    <div class="channel-card"><div class="ch-name">Signal Strength</div><div class="ch-value" style="color:var(--muted)">—</div></div>
-    <div class="channel-card"><div class="ch-name">Attitude Error</div><div class="ch-value" style="color:var(--muted)">—</div></div>
-  </div>
-
-  <!-- ── Evidence panel ────────────────────────────────────────────── -->
-  <div id="evidence-section" class="hidden">
-    <div class="section-title">Anomaly Evidence</div>
-    <div class="panel" id="evidence-panel">
-      <div class="panel-head" onclick="togglePanel('evidence-panel')">
-        <span style="color:var(--amber);font-size:13px">&#9651;</span>
-        Channel Deviation Analysis
-        <span style="font-size:9px;color:var(--muted);margin-left:8px;font-weight:400" id="evidence-threshold"></span>
-        <span class="collapse-arrow">&#9660;</span>
-      </div>
-      <div class="panel-body">
-        <div class="panel-body-inner">
-          <table class="evidence-table" id="evidence-table">
-            <thead>
-              <tr>
-                <th>Channel</th>
-                <th>Observed</th>
-                <th>Baseline</th>
-                <th>Delta</th>
-                <th style="min-width:160px">Z-Score</th>
-                <th>Significant</th>
-              </tr>
-            </thead>
-            <tbody id="evidence-tbody"></tbody>
-          </table>
+        <!-- System Health -->
+        <div class="system-health glass-panel" role="status" aria-label="System health indicators">
+          <div class="sh-title">System Health</div>
+          <div class="sh-item"><div class="sh-dot checking" id="sh-api-dot"></div><span class="sh-name">API Gateway</span><span class="sh-status checking" id="sh-api-status">CHECKING</span></div>
+          <div class="sh-item"><div class="sh-dot checking" id="sh-model-dot"></div><span class="sh-name">ML Detector</span><span class="sh-status checking" id="sh-model-status">CHECKING</span></div>
+          <div class="sh-item"><div class="sh-dot checking" id="sh-llm-dot"></div><span class="sh-name">AI Investigator</span><span class="sh-status checking" id="sh-llm-status">CHECKING</span></div>
         </div>
       </div>
-    </div>
 
-    <!-- Technical details sub-panel -->
-    <div class="panel" id="tech-panel">
-      <div class="panel-head" onclick="togglePanel('tech-panel')">
-        <span style="color:var(--cyan);font-size:13px">&#9654;</span>
-        Technical Details
-        <span style="font-size:9px;color:var(--muted);margin-left:8px;font-weight:400">Raw values · std · delta · z</span>
-        <span class="collapse-arrow">&#9660;</span>
-      </div>
-      <div class="panel-body">
-        <div class="tech-raw-grid" id="tech-raw-grid"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ── LLM Explanation panel ─────────────────────────────────────── -->
-  <div id="explanation-section" class="hidden">
-    <div class="section-title">AI Diagnosis</div>
-    <div class="panel" id="diagnosis-panel">
-      <div class="panel-head" onclick="togglePanel('diagnosis-panel')">
-        <div class="diag-head-row">
-          <span style="color:var(--blue);font-size:13px">&#10024;</span>
-          <span class="diag-title">LLM Anomaly Explanation</span>
-          <span id="llm-engine-label" class="llm-provider-badge mock" style="margin-left:8px"></span>
-          <span class="collapse-arrow" style="margin-left:auto">&#9660;</span>
-        </div>
-      </div>
-      <div class="analysis-toolbar">
-        <button class="btn-copy" id="btn-copy-analysis" onclick="copyAnalysis()">&#9112; Copy Analysis</button>
-      </div>
-      <div class="panel-body">
-        <div class="panel-body-inner">
-          <div class="expl-label" style="margin-bottom:6px">Summary</div>
-          <div class="expl-summary" id="expl-summary">—</div>
-          <div class="expl-grid">
-            <div class="expl-field">
-              <div class="expl-label">Affected Subsystem</div>
-              <div class="expl-value" id="expl-subsystem">—</div>
-            </div>
-            <div class="expl-field">
-              <div class="expl-label">Severity</div>
-              <div><span class="sev-badge" id="expl-severity">—</span></div>
-            </div>
-            <div class="expl-field">
-              <div class="expl-label">Confidence</div>
-              <div><span class="conf-badge" id="expl-confidence">—</span></div>
+      <!-- ── RIGHT COLUMN ────────────────────────────────────────── -->
+      <div class="dashboard-right">
+        <!-- Mission Status -->
+        <div class="status-banner" id="status-banner" role="status" aria-live="polite">
+          <div class="status-left">
+            <div class="status-dot" aria-hidden="true"></div>
+            <div>
+              <div class="status-label" id="status-label">AWAITING DATA</div>
+              <div class="status-meta" id="status-meta">Send a telemetry reading to begin monitoring</div>
             </div>
           </div>
-          <div class="expl-label" style="margin-bottom:10px">Recommended Actions</div>
+          <div class="status-right">
+            <div class="score-pill" id="score-pill" style="display:none">
+              <span class="score-label">Anomaly Score</span>
+              <span class="score-val" id="score-val">—</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls-strip glass-panel">
+          <span class="strip-label">Send</span>
+          <button class="btn-normal" id="btn-normal" onclick="sendNormal()" aria-label="Send normal telemetry reading">&#10003; Normal</button>
+          <button class="btn-fault" id="btn-fault" onclick="sendFault()" aria-label="Simulate fault condition">&#9888; Fault</button>
+          <div class="sep"></div>
+          <button class="btn-icon" id="btn-reanalyze" onclick="reanalyze()" title="Re-send last payload" aria-label="Re-analyze last reading">&#8635; Re-analyze</button>
+        </div>
+        <div class="scenario-strip">
+          <span class="scenario-label">Scenarios</span>
+          <button class="btn-scenario sc-nominal" onclick="applyScenario('nominal')">&#9675; Nominal</button>
+          <button class="btn-scenario sc-power" onclick="applyScenario('power')">&#9889; Power</button>
+          <button class="btn-scenario sc-thermal" onclick="applyScenario('thermal')">&#9651; Thermal</button>
+          <button class="btn-scenario sc-comms" onclick="applyScenario('comms')">&#9474; Comms</button>
+        </div>
+
+        <!-- Telemetry Channels -->
+        <div class="section-title">Telemetry Channels</div>
+        <div class="channels-grid" id="channels-grid">
+          <div class="channel-card"><div class="ch-name-group"><span class="ch-icon">&#9889;</span><span class="ch-name">Battery Voltage</span></div><div class="ch-value" style="color:var(--text-dim)">—</div></div>
+          <div class="channel-card"><div class="ch-name-group"><span class="ch-icon">&#9670;</span><span class="ch-name">Temperature</span></div><div class="ch-value" style="color:var(--text-dim)">—</div></div>
+          <div class="channel-card"><div class="ch-name-group"><span class="ch-icon">&#9673;</span><span class="ch-name">Signal Strength</span></div><div class="ch-value" style="color:var(--text-dim)">—</div></div>
+          <div class="channel-card"><div class="ch-name-group"><span class="ch-icon">&#9678;</span><span class="ch-name">Attitude Error</span></div><div class="ch-value" style="color:var(--text-dim)">—</div></div>
+        </div>
+
+        <!-- Custom Telemetry Input -->
+        <div class="custom-telemetry glass-panel">
+          <div class="section-title" style="margin-bottom:8px">Custom Telemetry Input</div>
+          <div class="custom-grid">
+            <label>Battery Voltage (V)<input id="input-battery" type="number" step="0.1" value="28.5" aria-label="Battery voltage in volts"></label>
+            <label>Temperature (°C)<input id="input-temperature" type="number" step="0.1" value="22.0" aria-label="Temperature in celsius"></label>
+            <label>Signal Strength (dBm)<input id="input-signal" type="number" step="0.1" value="-85.0" aria-label="Signal strength in dBm"></label>
+            <label>Attitude Error (deg)<input id="input-attitude" type="number" step="0.001" value="0.05" aria-label="Attitude error in degrees"></label>
+          </div>
+          <button class="btn-custom" id="btn-custom" onclick="sendCustomTelemetry()">&#9654; Analyze Custom Telemetry</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ AI PROGRESS (shown during analysis) ═══════════════════ -->
+    <div id="ai-progress-section" class="glass-panel hidden" style="margin-bottom:16px">
+      <div class="ai-progress" id="ai-progress">
+        <div class="ai-progress-title">AI Investigation Pipeline</div>
+        <div class="ai-step" data-step="0"><div class="ai-step-dot"></div><div class="ai-step-text">Reading telemetry data...</div></div>
+        <div class="ai-step-line"></div>
+        <div class="ai-step" data-step="1"><div class="ai-step-dot"></div><div class="ai-step-text">Running anomaly detection model...</div></div>
+        <div class="ai-step-line"></div>
+        <div class="ai-step" data-step="2"><div class="ai-step-dot"></div><div class="ai-step-text">Correlating evidence signals...</div></div>
+        <div class="ai-step-line"></div>
+        <div class="ai-step" data-step="3"><div class="ai-step-dot"></div><div class="ai-step-text">Generating AI assessment...</div></div>
+      </div>
+    </div>
+
+    <!-- ═══ EVIDENCE SECTION ═══════════════════════════════════════ -->
+    <div id="evidence-section" class="hidden">
+      <div class="section-title">Anomaly Evidence</div>
+      <div class="panel" id="evidence-panel">
+        <div class="panel-head" onclick="togglePanel('evidence-panel')">
+          <span style="color:var(--warning);font-size:12px">&#9651;</span>
+          Channel Deviation Analysis
+          <span style="font-size:8px;color:var(--text-muted);margin-left:6px;font-weight:400" id="evidence-threshold"></span>
+          <span class="collapse-arrow">&#9660;</span>
+        </div>
+        <div class="panel-body"><div class="panel-body-inner">
+          <table class="evidence-table" id="evidence-table">
+            <thead><tr>
+              <th>Channel</th><th>Observed</th><th>Baseline</th><th>Delta</th><th style="min-width:140px">Z-Score</th><th>Significant</th>
+            </tr></thead>
+            <tbody id="evidence-tbody"></tbody>
+          </table>
+        </div></div>
+      </div>
+      <div class="panel" id="tech-panel">
+        <div class="panel-head" onclick="togglePanel('tech-panel')">
+          <span style="color:var(--cyan);font-size:12px">&#9654;</span>
+          Technical Details
+          <span style="font-size:8px;color:var(--text-muted);margin-left:6px;font-weight:400">Raw values · std · delta · z</span>
+          <span class="collapse-arrow">&#9660;</span>
+        </div>
+        <div class="panel-body"><div class="tech-raw-grid" id="tech-raw-grid"></div></div>
+      </div>
+    </div>
+
+    <!-- ═══ AI INVESTIGATION / EXPLANATION SECTION ═════════════════ -->
+    <div id="explanation-section" class="hidden">
+      <div class="section-title">AI Investigation</div>
+      <div class="panel" id="diagnosis-panel">
+        <div class="panel-head" onclick="togglePanel('diagnosis-panel')">
+          <div class="diag-head-row">
+            <span style="color:var(--info);font-size:12px">&#10024;</span>
+            <span class="diag-title">AI Anomaly Assessment</span>
+            <span id="llm-engine-label" class="llm-provider-badge mock" style="margin-left:6px"></span>
+            <span class="collapse-arrow" style="margin-left:auto">&#9660;</span>
+          </div>
+        </div>
+        <div class="analysis-toolbar">
+          <button class="btn-copy" id="btn-copy-analysis" onclick="copyAnalysis()">&#9112; Copy Analysis</button>
+        </div>
+        <div class="panel-body"><div class="panel-body-inner">
+          <div class="expl-label" style="margin-bottom:5px">Summary</div>
+          <div class="expl-summary" id="expl-summary">—</div>
+          <div class="expl-grid">
+            <div class="expl-field"><div class="expl-label">Affected Subsystem</div><div class="expl-value" id="expl-subsystem">—</div></div>
+            <div class="expl-field"><div class="expl-label">Severity</div><div><span class="sev-badge" id="expl-severity">—</span></div></div>
+            <div class="expl-field"><div class="expl-label">Confidence</div><div><span class="conf-badge" id="expl-confidence">—</span></div></div>
+          </div>
+          <div class="expl-label" style="margin-bottom:8px">Recommended Actions</div>
           <ol class="actions-list" id="expl-actions"></ol>
+        </div></div>
+      </div>
+    </div>
+
+    <!-- ═══ EVENT TIMELINE ═════════════════════════════════════════ -->
+    <div class="timeline-section">
+      <div class="section-title" style="margin-top:6px">Mission Timeline</div>
+      <div class="glass-panel" style="padding:14px 16px">
+        <div class="timeline-list" id="timeline-list">
+          <div class="tl-empty">No events recorded. Send telemetry to begin.</div>
         </div>
       </div>
     </div>
-  </div>
 
-  <!-- ── History panel ─────────────────────────────────────────────── -->
-  <div class="section-title" style="margin-top:8px">Analysis History</div>
-  <div class="panel" id="history-panel">
-    <div class="panel-head" onclick="togglePanel('history-panel')">
-      <span style="color:var(--purple);font-size:13px">&#9776;</span>
-      Recent Analyses
-      <span style="font-size:9px;color:var(--muted);margin-left:8px;font-weight:400" id="history-count">0 records</span>
-      <span class="collapse-arrow">&#9660;</span>
-    </div>
-    <div class="panel-body">
-      <div id="history-list-container">
-        <div class="history-list" id="history-list">
-          <div class="history-empty">No analyses recorded yet. Send a telemetry reading to begin.</div>
+    <!-- ═══ HISTORY PANEL ═════════════════════════════════════════ -->
+    <div style="margin-top:14px">
+      <div class="section-title">Analysis History</div>
+      <div class="panel" id="history-panel">
+        <div class="panel-head" onclick="togglePanel('history-panel')">
+          <span style="color:var(--purple);font-size:12px">&#9776;</span>
+          Recent Analyses
+          <span style="font-size:8px;color:var(--text-muted);margin-left:6px;font-weight:400" id="history-count">0 records</span>
+          <span class="collapse-arrow">&#9660;</span>
         </div>
-        <div class="history-clear-row">
-          <button class="btn-copy btn-sm" onclick="clearHistory()">&#215; Clear History</button>
+        <div class="panel-body">
+          <div id="history-list-container">
+            <div class="history-list" id="history-list">
+              <div class="history-empty">No analyses recorded yet. Send a telemetry reading to begin.</div>
+            </div>
+            <div class="history-clear-row">
+              <button class="btn-copy btn-sm" onclick="clearHistory()">&#215; Clear History</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
-  </div>
 
-</div><!-- .page -->
+  </main>
+
+</div>
 
 <footer>OrbitGuard &mdash; IBM AI Builders Challenge &mdash; Spacecraft Telemetry Anomaly Detection</footer>
 
 <script>
-/* ──────────────────────────────────────────────────────────────────
-   CONFIG
-────────────────────────────────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════════════
+   CONFIG (unchanged)
+══════════════════════════════════════════════════════════════════ */
 const API = 'http://localhost:8000';
 const HISTORY_KEY = 'orbitguard_history';
 const HISTORY_MAX = 10;
 
-/* ──────────────────────────────────────────────────────────────────
+/* ══════════════════════════════════════════════════════════════════
    STATE
-────────────────────────────────────────────────────────────────── */
+══════════════════════════════════════════════════════════════════ */
 let _lastPayload = null;
 let _lastResult  = null;
+const _sparkHistory = {};
+const SPARK_MAX = 20;
+const _timeline = [];
+const TIMELINE_MAX = 15;
 
-/* ──────────────────────────────────────────────────────────────────
-   CHANNEL METADATA  (unchanged from original)
-────────────────────────────────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════════════
+   CHANNEL METADATA (unchanged)
+══════════════════════════════════════════════════════════════════ */
 const CHANNELS = [
-  { key: 'battery_voltage',     label: 'Battery Voltage',  unit: 'V',   baseline: 28.5,  std: 0.3,  fmt: v => v.toFixed(2) },
-  { key: 'temperature_c',       label: 'Temperature',      unit: '°C',  baseline: 22.0,  std: 2.0,  fmt: v => v.toFixed(1) },
-  { key: 'signal_strength_dbm', label: 'Signal Strength',  unit: 'dBm', baseline: -85.0, std: 3.0,  fmt: v => v.toFixed(1) },
-  { key: 'attitude_error_deg',  label: 'Attitude Error',   unit: 'deg', baseline: 0.05,  std: 0.02, fmt: v => v.toFixed(3) },
+  { key: 'battery_voltage',     label: 'Battery Voltage',  unit: 'V',   baseline: 28.5,  std: 0.3,  fmt: v => v.toFixed(2), icon: '⚡', subsystem: 'Power' },
+  { key: 'temperature_c',       label: 'Temperature',      unit: '°C',  baseline: 22.0,  std: 2.0,  fmt: v => v.toFixed(1), icon: '◆', subsystem: 'Thermal' },
+  { key: 'signal_strength_dbm', label: 'Signal Strength',  unit: 'dBm', baseline: -85.0, std: 3.0,  fmt: v => v.toFixed(1), icon: '◉', subsystem: 'Comms' },
+  { key: 'attitude_error_deg',  label: 'Attitude Error',   unit: 'deg', baseline: 0.05,  std: 0.02, fmt: v => v.toFixed(3), icon: '◎', subsystem: 'ADCS' },
 ];
+CHANNELS.forEach(ch => { _sparkHistory[ch.key] = []; });
 
-/* ──────────────────────────────────────────────────────────────────
-   SCENARIO PRESETS  (populate inputs only — analysis via existing flow)
-────────────────────────────────────────────────────────────────── */
-// Values match the training data generator (ml/data/synthetic.py) so the
-// Isolation Forest reliably flags these as anomalous.
-// Power fault:   low voltage (21–24V) + elevated temp (32–40°C) — joint signature
-// Thermal fault: cold temp (-20 to -5°C) + attitude slip (0.15–0.35 deg)
-// Comms fault:   deep signal drop (-115 to -105 dBm) + attitude slip (0.20–0.45 deg)
+/* ══════════════════════════════════════════════════════════════════
+   SCENARIO PRESETS (unchanged)
+══════════════════════════════════════════════════════════════════ */
 const SCENARIOS = {
   nominal:  { battery: 28.5,  temp: 22.0,  signal: -85.0,  attitude: 0.050 },
   power:    { battery: 22.5,  temp: 36.0,  signal: -85.0,  attitude: 0.050 },
   thermal:  { battery: 28.5,  temp: -8.0,  signal: -85.0,  attitude: 0.250 },
   comms:    { battery: 28.5,  temp: 22.0,  signal: -110.0, attitude: 0.300 },
 };
-
 function applyScenario(name) {
-  const s = SCENARIOS[name];
-  if (!s) return;
+  const s = SCENARIOS[name]; if (!s) return;
   scenarioTransition(() => {
     document.getElementById('input-battery').value     = s.battery;
     document.getElementById('input-temperature').value = s.temp;
@@ -900,65 +1081,100 @@ function applyScenario(name) {
   });
 }
 
-/* ──────────────────────────────────────────────────────────────────
-   PRESET PAYLOADS  (unchanged)
-────────────────────────────────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════════════
+   PRESET PAYLOADS (unchanged)
+══════════════════════════════════════════════════════════════════ */
 function nowISO() { return new Date().toISOString(); }
+const NORMAL_PAYLOAD = { spacecraft_id:'SC-001', timestamp:nowISO(), battery_voltage:28.5, temperature_c:22.0, attitude_error_deg:0.05, signal_strength_dbm:-85.0 };
+const FAULT_PAYLOAD  = { spacecraft_id:'SC-001', timestamp:nowISO(), battery_voltage:22.5, temperature_c:36.0, attitude_error_deg:0.05, signal_strength_dbm:-85.0 };
 
-const NORMAL_PAYLOAD = {
-  spacecraft_id: 'SC-001', timestamp: nowISO(),
-  battery_voltage: 28.5, temperature_c: 22.0,
-  attitude_error_deg: 0.05, signal_strength_dbm: -85.0,
-};
-const FAULT_PAYLOAD = {
-  spacecraft_id: 'SC-001', timestamp: nowISO(),
-  battery_voltage: 22.5, temperature_c: 36.0,
-  attitude_error_deg: 0.05, signal_strength_dbm: -85.0,
-};
-
-/* ──────────────────────────────────────────────────────────────────
-   UTC CLOCK  (unchanged)
-────────────────────────────────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════════════
+   UTC CLOCK (unchanged)
+══════════════════════════════════════════════════════════════════ */
 function tickClock() {
   const now = new Date();
-  const pad = n => String(n).padStart(2, '0');
-  document.getElementById('clock').textContent =
-    `${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}:${pad(now.getUTCSeconds())} UTC`;
+  const pad = n => String(n).padStart(2,'0');
+  document.getElementById('clock').textContent = `${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}:${pad(now.getUTCSeconds())} UTC`;
 }
-setInterval(tickClock, 1000);
-tickClock();
+setInterval(tickClock, 1000); tickClock();
 
-/* ──────────────────────────────────────────────────────────────────
-   API CALL  (unchanged contract; history saved after success)
-────────────────────────────────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════════════
+   SYSTEM HEALTH CHECK (new)
+══════════════════════════════════════════════════════════════════ */
+async function fetchSystemHealth() {
+  try {
+    const res = await fetch(`${API}/health`);
+    if (!res.ok) throw new Error('Health check failed');
+    const data = await res.json();
+    setHealthDot('sh-api', 'online', 'ONLINE');
+    setHealthDot('sh-model', data.model === 'loaded' ? 'online' : 'offline', data.model === 'loaded' ? 'ONLINE' : 'OFFLINE');
+    setHealthDot('sh-llm', 'online', 'READY');
+    const hsDot = document.getElementById('header-status-dot');
+    const hsTxt = document.getElementById('header-status-text');
+    if (hsDot) { hsDot.style.background = 'var(--nominal)'; hsDot.style.boxShadow = '0 0 6px rgba(34,197,94,0.4)'; }
+    if (hsTxt) hsTxt.textContent = 'ONLINE';
+  } catch(e) {
+    setHealthDot('sh-api', 'offline', 'OFFLINE');
+    setHealthDot('sh-model', 'offline', 'UNKNOWN');
+    setHealthDot('sh-llm', 'offline', 'UNKNOWN');
+    const hsDot = document.getElementById('header-status-dot');
+    const hsTxt = document.getElementById('header-status-text');
+    if (hsDot) { hsDot.style.background = 'var(--critical)'; hsDot.style.boxShadow = '0 0 6px rgba(239,68,68,0.4)'; }
+    if (hsTxt) hsTxt.textContent = 'OFFLINE';
+  }
+}
+function setHealthDot(prefix, state, text) {
+  const dot = document.getElementById(prefix + '-dot');
+  const status = document.getElementById(prefix + '-status');
+  if (dot) { dot.className = 'sh-dot ' + state; }
+  if (status) { status.className = 'sh-status ' + state; status.textContent = text; }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   API CALL (unchanged contract; + sparkline + timeline + AI progress)
+══════════════════════════════════════════════════════════════════ */
 async function analyze(payload) {
   _lastPayload = payload;
   setLoading(true);
+  startAIProgress();
+  addTimelineEvent('info', 'Telemetry analysis initiated', `Spacecraft ${payload.spacecraft_id}`);
   try {
-    const res = await fetch(`${API}/telemetry/analyze`, {
-      method:  'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify(payload),
-    });
+    const res = await fetch(`${API}/telemetry/analyze`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
     if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
     const data = await res.json();
     _lastResult = data;
+    stopAIProgress();
     updateLastAnalyzed();
     saveHistory(payload, data);
+    // Track sparkline values
+    CHANNELS.forEach(ch => {
+      const v = payload[ch.key];
+      if (v != null) { _sparkHistory[ch.key].push(v); if (_sparkHistory[ch.key].length > SPARK_MAX) _sparkHistory[ch.key].shift(); }
+    });
     render(payload, data);
+    // Timeline events
+    if (data.is_anomaly) {
+      const flagged = data.flagged_channels || [];
+      addTimelineEvent('anomaly', `Anomaly detected — ${flagged.join(', ') || 'unknown channels'}`, data.explanation ? data.explanation.severity : 'unknown');
+      if (data.explanation) {
+        addTimelineEvent('info', `AI assessment: ${data.explanation.affected_subsystem} — ${data.explanation.severity}`, data.explanation.severity);
+      }
+    } else {
+      addTimelineEvent('nominal', 'All systems nominal', 'nominal');
+    }
   } catch (err) {
+    stopAIProgress();
     showError(err.message);
+    addTimelineEvent('anomaly', `Analysis error: ${err.message}`, 'critical');
   } finally {
     setLoading(false);
   }
 }
-
 function sendNormal()         { analyze({ ...NORMAL_PAYLOAD, timestamp: nowISO() }); }
 function sendFault()          { analyze({ ...FAULT_PAYLOAD,  timestamp: nowISO() }); }
 function sendCustomTelemetry() {
   const payload = {
-    spacecraft_id:      'SC-001',
-    timestamp:          nowISO(),
+    spacecraft_id:'SC-001', timestamp:nowISO(),
     battery_voltage:    Number(document.getElementById('input-battery').value),
     temperature_c:      Number(document.getElementById('input-temperature').value),
     signal_strength_dbm:Number(document.getElementById('input-signal').value),
@@ -971,178 +1187,166 @@ function reanalyze() {
   else showToast('No previous reading to re-analyze.');
 }
 
-/* ──────────────────────────────────────────────────────────────────
-   LOADING STATE  (existing IDs preserved; analyzing banner added)
-────────────────────────────────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════════════
+   AI PROGRESS ANIMATION (new)
+══════════════════════════════════════════════════════════════════ */
+let _aiProgressTimer = null;
+function startAIProgress() {
+  const section = document.getElementById('ai-progress-section');
+  if (!section) return;
+  section.classList.remove('hidden');
+  const steps = document.querySelectorAll('#ai-progress .ai-step');
+  steps.forEach(s => { s.classList.remove('active','done'); });
+  if (steps[0]) steps[0].classList.add('active');
+  let current = 0;
+  _aiProgressTimer = setInterval(() => {
+    if (current < steps.length) { steps[current].classList.remove('active'); steps[current].classList.add('done'); }
+    current++;
+    if (current < steps.length) { steps[current].classList.add('active'); }
+    else { clearInterval(_aiProgressTimer); _aiProgressTimer = null; }
+  }, 350);
+}
+function stopAIProgress() {
+  if (_aiProgressTimer) { clearInterval(_aiProgressTimer); _aiProgressTimer = null; }
+  const steps = document.querySelectorAll('#ai-progress .ai-step');
+  steps.forEach(s => { s.classList.remove('active'); s.classList.add('done'); });
+  setTimeout(() => {
+    const section = document.getElementById('ai-progress-section');
+    if (section) section.classList.add('hidden');
+  }, 400);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   LOADING STATE (unchanged contract)
+══════════════════════════════════════════════════════════════════ */
 function setLoading(on) {
   document.getElementById('loading').classList.toggle('hidden', !on);
   ['btn-normal','btn-fault','btn-custom','btn-reanalyze'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.disabled = on;
+    const el = document.getElementById(id); if (el) el.disabled = on;
   });
   if (on) {
     const banner = document.getElementById('status-banner');
     banner.className = 'status-banner analyzing';
     document.getElementById('status-label').textContent = 'ANALYZING…';
-    document.getElementById('status-meta').innerHTML   = 'Running Isolation Forest + LLM diagnosis…';
+    document.getElementById('status-meta').innerHTML = 'Running Isolation Forest + LLM diagnosis…';
     document.getElementById('score-pill').style.display = 'none';
+    updateHeaderStatus('ANALYZING', 'var(--info)');
   }
 }
 
-/* ──────────────────────────────────────────────────────────────────
-   ERROR DISPLAY  (unchanged)
-────────────────────────────────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════════════
+   ERROR DISPLAY (unchanged contract)
+══════════════════════════════════════════════════════════════════ */
 function showError(msg) {
   const banner = document.getElementById('status-banner');
   banner.className = 'status-banner';
   document.getElementById('status-label').textContent = 'API ERROR';
-  document.getElementById('status-meta').innerHTML = `<span style="color:var(--red)">${msg}</span>`;
+  document.getElementById('status-meta').innerHTML = `<span style="color:var(--critical)">${msg}</span>`;
   document.getElementById('evidence-section').classList.add('hidden');
   document.getElementById('explanation-section').classList.add('hidden');
+  updateHeaderStatus('ERROR', 'var(--critical)');
 }
 
-/* ──────────────────────────────────────────────────────────────────
-   TOAST
-────────────────────────────────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════════════
+   TOAST (unchanged)
+══════════════════════════════════════════════════════════════════ */
 let _toastTimer = null;
 function showToast(msg) {
   const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
+  t.textContent = msg; t.classList.add('show');
   if (_toastTimer) clearTimeout(_toastTimer);
   _toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
 }
 
-/* ──────────────────────────────────────────────────────────────────
-   COLLAPSIBLE PANELS
-────────────────────────────────────────────────────────────────── */
-function togglePanel(id) {
-  document.getElementById(id).classList.toggle('collapsed');
-}
+/* ══════════════════════════════════════════════════════════════════
+   COLLAPSIBLE PANELS (unchanged)
+══════════════════════════════════════════════════════════════════ */
+function togglePanel(id) { document.getElementById(id).classList.toggle('collapsed'); }
 
-/* ──────────────────────────────────────────────────────────────────
-   LAST ANALYZED BADGE
-────────────────────────────────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════════════
+   LAST ANALYZED BADGE (unchanged)
+══════════════════════════════════════════════════════════════════ */
 function updateLastAnalyzed() {
-  const badge = document.getElementById('last-analyzed-badge');
-  if (!badge) return;
-  const now = new Date();
-  const pad = n => String(n).padStart(2, '0');
-  badge.textContent =
-    `Last: ${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}:${pad(now.getUTCSeconds())} UTC`;
+  const badge = document.getElementById('last-analyzed-badge'); if (!badge) return;
+  const now = new Date(); const pad = n => String(n).padStart(2,'0');
+  badge.textContent = `Last: ${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}:${pad(now.getUTCSeconds())} UTC`;
   badge.style.display = 'block';
 }
 
-/* ──────────────────────────────────────────────────────────────────
-   COPY ANALYSIS
-────────────────────────────────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════════════
+   COPY ANALYSIS (unchanged)
+══════════════════════════════════════════════════════════════════ */
 function copyAnalysis() {
-  if (!_lastResult || !_lastResult.explanation) {
-    showToast('No analysis to copy yet.');
-    return;
-  }
-  const ex   = _lastResult.explanation;
-  const meta = _lastResult.llm_meta;
+  if (!_lastResult || !_lastResult.explanation) { showToast('No analysis to copy yet.'); return; }
+  const ex = _lastResult.explanation; const meta = _lastResult.llm_meta;
   const lines = [
     'OrbitGuard Anomaly Analysis',
     `Engine    : ${meta ? meta.display_name : 'Unknown'}`,
     `Timestamp : ${_lastResult.timestamp}`,
     `Spacecraft: ${_lastResult.spacecraft_id}`,
-    `Score     : ${_lastResult.anomaly_score}`,
-    '',
+    `Score     : ${_lastResult.anomaly_score}`, '',
     `Subsystem : ${ex.affected_subsystem}`,
     `Severity  : ${ex.severity.toUpperCase()}`,
-    `Confidence: ${ex.confidence.toUpperCase()}`,
-    '',
-    'Summary',
-    ex.summary,
-    '',
+    `Confidence: ${ex.confidence.toUpperCase()}`, '',
+    'Summary', ex.summary, '',
     'Recommended Actions',
-    ...ex.recommended_actions.map((a, i) => `${i + 1}. ${a}`),
+    ...ex.recommended_actions.map((a,i) => `${i+1}. ${a}`),
   ];
   navigator.clipboard.writeText(lines.join('\n')).then(() => {
     const btn = document.getElementById('btn-copy-analysis');
     if (btn) { btn.classList.add('copied'); btn.textContent = '✓ Copied'; }
     showToast('Analysis copied to clipboard.');
-    setTimeout(() => {
-      if (btn) { btn.classList.remove('copied'); btn.innerHTML = '&#9112; Copy Analysis'; }
-    }, 2200);
+    setTimeout(() => { if (btn) { btn.classList.remove('copied'); btn.innerHTML = '&#9112; Copy Analysis'; } }, 2200);
   }).catch(() => showToast('Clipboard unavailable.'));
 }
 
-/* ──────────────────────────────────────────────────────────────────
-   HISTORY  (localStorage, max HISTORY_MAX entries)
-────────────────────────────────────────────────────────────────── */
-function loadHistory() {
-  try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }
-  catch { return []; }
-}
+/* ══════════════════════════════════════════════════════════════════
+   HISTORY (unchanged logic)
+══════════════════════════════════════════════════════════════════ */
+function loadHistory() { try { return JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]'); } catch { return []; } }
 function saveHistory(payload, result) {
   const history = loadHistory();
-  history.unshift({
-    ts:          new Date().toISOString(),
-    spacecraft:  result.spacecraft_id,
-    is_anomaly:  result.is_anomaly,
-    score:       result.anomaly_score,
-    payload:     payload,
-    flagged:     result.flagged_channels || [],
-    provider:    result.llm_meta ? result.llm_meta.provider : null,
-  });
+  history.unshift({ ts:new Date().toISOString(), spacecraft:result.spacecraft_id, is_anomaly:result.is_anomaly, score:result.anomaly_score, payload, flagged:result.flagged_channels||[], provider:result.llm_meta?result.llm_meta.provider:null });
   if (history.length > HISTORY_MAX) history.length = HISTORY_MAX;
-  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); }
-  catch {}
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch{}
   renderHistory();
 }
-function clearHistory() {
-  try { localStorage.removeItem(HISTORY_KEY); } catch {}
-  renderHistory();
-  showToast('History cleared.');
-}
-function replayHistory(idx) {
-  const history = loadHistory();
-  if (!history[idx]) return;
-  const item = history[idx];
-  analyze({ ...item.payload, timestamp: nowISO() });
-}
+function clearHistory() { try { localStorage.removeItem(HISTORY_KEY); } catch{} renderHistory(); showToast('History cleared.'); }
+function replayHistory(idx) { const history = loadHistory(); if (!history[idx]) return; analyze({ ...history[idx].payload, timestamp:nowISO() }); }
 function renderHistory() {
-  const history  = loadHistory();
-  const list     = document.getElementById('history-list');
-  const countEl  = document.getElementById('history-count');
-  if (countEl) countEl.textContent = `${history.length} record${history.length !== 1 ? 's' : ''}`;
+  const history = loadHistory(); const list = document.getElementById('history-list'); const countEl = document.getElementById('history-count');
+  if (countEl) countEl.textContent = `${history.length} record${history.length!==1?'s':''}`;
   if (!list) return;
-  if (history.length === 0) {
-    list.innerHTML = '<div class="history-empty">No analyses recorded yet. Send a telemetry reading to begin.</div>';
-    return;
-  }
+  if (history.length === 0) { list.innerHTML = '<div class="history-empty">No analyses recorded yet. Send a telemetry reading to begin.</div>'; return; }
   list.innerHTML = '';
-  history.forEach((item, i) => {
-    const statusClass = item.is_anomaly ? 'anomaly' : 'nominal';
-    const statusText  = item.is_anomaly ? 'ANOMALY' : 'NOMINAL';
-    const ts          = new Date(item.ts);
-    const pad         = n => String(n).padStart(2, '0');
-    const tsStr       = `${pad(ts.getUTCHours())}:${pad(ts.getUTCMinutes())}:${pad(ts.getUTCSeconds())} UTC`;
-    const flagged     = item.flagged && item.flagged.length ? ` · ${item.flagged.join(', ')}` : '';
-    const row         = document.createElement('div');
-    row.className     = 'history-item';
-    row.style.animationDelay = `${i * 0.04}s`;
-    row.innerHTML = `
-      <div class="history-dot ${statusClass}"></div>
-      <div class="history-sc">${item.spacecraft}</div>
-      <div class="history-ts">${tsStr}${flagged}</div>
-      <div class="history-status ${statusClass}">${statusText}</div>
-      <div class="history-score">${item.score.toFixed(4)}</div>
-      <button class="history-replay" onclick="event.stopPropagation();replayHistory(${i})">&#9654; Replay</button>
-    `;
+  history.forEach((item,i) => {
+    const sc = item.is_anomaly?'anomaly':'nominal'; const st = item.is_anomaly?'ANOMALY':'NOMINAL';
+    const ts = new Date(item.ts); const pad = n => String(n).padStart(2,'0');
+    const tsStr = `${pad(ts.getUTCHours())}:${pad(ts.getUTCMinutes())}:${pad(ts.getUTCSeconds())} UTC`;
+    const flagged = item.flagged&&item.flagged.length ? ` · ${item.flagged.join(', ')}` : '';
+    const row = document.createElement('div'); row.className = 'history-item'; row.style.animationDelay = `${i*0.04}s`;
+    row.innerHTML = `<div class="history-dot ${sc}"></div><div class="history-sc">${item.spacecraft}</div><div class="history-ts">${tsStr}${flagged}</div><div class="history-status ${sc}">${st}</div><div class="history-score">${item.score.toFixed(4)}</div><button class="history-replay" onclick="event.stopPropagation();replayHistory(${i})">&#9654; Replay</button>`;
     list.appendChild(row);
   });
 }
 
-/* ──────────────────────────────────────────────────────────────────
-   MAIN RENDER  (unchanged contract)
-────────────────────────────────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════════════
+   HEADER STATUS HELPER (new)
+══════════════════════════════════════════════════════════════════ */
+function updateHeaderStatus(text, color) {
+  const dot = document.getElementById('header-status-dot');
+  const txt = document.getElementById('header-status-text');
+  if (dot) { dot.style.background = color; dot.style.boxShadow = `0 0 6px ${color}`; }
+  if (txt) txt.textContent = text;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   MAIN RENDER (same contract + spacecraft + timeline)
+══════════════════════════════════════════════════════════════════ */
 function render(req, res) {
   renderBanner(req, res);
   renderChannels(req, res);
+  updateSpacecraft(res);
   if (res.is_anomaly && res.evidence) {
     renderEvidence(res.evidence);
     renderTechDetails(req, res.evidence);
@@ -1156,446 +1360,317 @@ function render(req, res) {
   } else {
     document.getElementById('explanation-section').classList.add('hidden');
   }
+  // Update header status
+  if (res.is_anomaly) { updateHeaderStatus('ANOMALY', 'var(--critical)'); }
+  else { updateHeaderStatus('NOMINAL', 'var(--nominal)'); }
 }
 
-/* ──────────────────────────────────────────────────────────────────
-   BANNER  (unchanged)
-────────────────────────────────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════════════
+   BANNER (enhanced with perf + model version)
+══════════════════════════════════════════════════════════════════ */
 function renderBanner(req, res) {
   const banner = document.getElementById('status-banner');
-  const ts     = new Date(res.timestamp);
-  const utcStr = ts.toUTCString().replace('GMT', 'UTC');
-
+  const ts = new Date(res.timestamp); const utcStr = ts.toUTCString().replace('GMT','UTC');
   banner.className = 'status-banner ' + (res.is_anomaly ? 'anomaly' : 'nominal');
   document.getElementById('status-label').textContent = res.is_anomaly ? 'ANOMALY DETECTED' : 'NOMINAL';
-
-  // Build meta line — gracefully handle optional enrichment fields
   let metaHtml = `Spacecraft <span>${res.spacecraft_id}</span> &nbsp;|&nbsp; ${utcStr}`;
-  if (res.performance && res.performance.total_ms != null) {
-    metaHtml += ` &nbsp;|&nbsp; <span>${res.performance.total_ms.toFixed(1)} ms</span>`;
-  }
-  if (res.model_version) {
-    metaHtml += ` &nbsp;|&nbsp; model v${res.model_version}`;
-  }
+  if (res.performance && res.performance.total_ms != null) { metaHtml += ` &nbsp;|&nbsp; <span>${res.performance.total_ms.toFixed(1)} ms</span>`; }
+  if (res.model_version) { metaHtml += ` &nbsp;|&nbsp; model v${res.model_version}`; }
   document.getElementById('status-meta').innerHTML = metaHtml;
-
-  const scorePill = document.getElementById('score-pill');
-  scorePill.style.display = 'block';
+  const scorePill = document.getElementById('score-pill'); scorePill.style.display = 'block';
   document.getElementById('score-val').textContent = res.anomaly_score.toFixed(4);
 }
 
-/* ──────────────────────────────────────────────────────────────────
-   CHANNEL CARDS  (unchanged logic)
-────────────────────────────────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════════════
+   CHANNEL CARDS (enhanced with sparklines + subsystem labels)
+══════════════════════════════════════════════════════════════════ */
 function renderChannels(req, res) {
   const sigSet = new Set(res.evidence ? res.evidence.significant_signals : []);
-  const evMap  = {};
-  if (res.evidence) {
-    for (const ch of res.evidence.channels) evMap[ch.channel] = ch;
-  }
-
-  const grid = document.getElementById('channels-grid');
-  grid.innerHTML = '';
-
+  const evMap = {}; if (res.evidence) { for (const ch of res.evidence.channels) evMap[ch.channel] = ch; }
+  const grid = document.getElementById('channels-grid'); grid.innerHTML = '';
   for (const ch of CHANNELS) {
-    const val    = req[ch.key];
-    const ev     = evMap[ch.key];
-    const isSig  = sigSet.has(ch.key);
-    const isAnom = res.is_anomaly && ev != null;
-
-    const z     = ev ? ev.z_score : ((val - ch.baseline) / ch.std);
-    const zAbs  = Math.abs(z);
-    const maxZ  = 5;
-    const clampZ   = Math.min(zAbs, maxZ);
-    const pct      = (clampZ / maxZ) * 50;
-    const fillLeft = z < 0 ? (50 - pct) : 50;
-    const fillWidth = pct;
-    const barColor  = zAbs >= 5 ? 'var(--red)' : zAbs >= 2 ? 'var(--amber)' : 'var(--green)';
+    const val = req[ch.key]; const ev = evMap[ch.key]; const isSig = sigSet.has(ch.key);
+    const z = ev ? ev.z_score : ((val - ch.baseline) / ch.std);
+    const zAbs = Math.abs(z); const maxZ = 5;
+    const clampZ = Math.min(zAbs, maxZ); const pct = (clampZ / maxZ) * 50;
+    const fillLeft = z < 0 ? (50 - pct) : 50; const fillWidth = pct;
+    const barColor = zAbs >= 5 ? 'var(--critical)' : zAbs >= 2 ? 'var(--warning)' : 'var(--nominal)';
     const cardClass = isSig ? 'channel-card significant' : 'channel-card';
-    const alertHtml = isSig ? `<div class="ch-alert-tag">&#9651; ALERT</div>` : '';
-
+    const alertHtml = isSig ? `<div class="ch-alert-tag">&#9651; ALERT — ${ch.subsystem.toUpperCase()}</div>` : '';
     grid.insertAdjacentHTML('beforeend', `
       <div class="${cardClass}">
         <div class="ch-header">
-          <span class="ch-name">${ch.label}</span>
-          <span class="ch-unit">${ch.unit}</span>
+          <div class="ch-name-group"><span class="ch-icon">${ch.icon}</span><span class="ch-name">${ch.label}</span></div>
+          <div style="display:flex;align-items:center;gap:6px"><span class="ch-unit">${ch.unit}</span><div class="ch-status-dot"></div></div>
         </div>
+        <div class="ch-subsystem">${ch.subsystem} subsystem</div>
         ${alertHtml}
         <div class="ch-value" data-target="${ch.fmt(val)}">${ch.fmt(val)}</div>
         <div class="ch-baseline">&#9135; ${ch.fmt(ch.baseline)} ± ${ch.std}</div>
-        <div class="dev-bar-track">
-          <div class="dev-bar-center"></div>
-          <div class="dev-bar-fill" data-target-width="${fillWidth}" data-target-left="${fillLeft}" style="left:${fillLeft}%;width:0%;background:${barColor}"></div>
-        </div>
+        <svg class="ch-sparkline" id="spark-${ch.key}" viewBox="0 0 120 24" preserveAspectRatio="none"></svg>
+        <div class="dev-bar-track"><div class="dev-bar-center"></div><div class="dev-bar-fill" data-target-width="${fillWidth}" data-target-left="${fillLeft}" style="left:${fillLeft}%;width:0%;background:${barColor}"></div></div>
         <div class="ch-zscore">z = <span class="z-val">${z >= 0 ? '+' : ''}${z.toFixed(2)}</span></div>
       </div>
     `);
   }
-  // Animation: trigger dev-bar fills from zero
   triggerBarAnimation(grid.querySelectorAll('.dev-bar-fill'));
-  // Animation: count up channel values
   grid.querySelectorAll('.ch-value').forEach(el => {
     const target = parseFloat(el.dataset.target);
     if (!isNaN(target)) countUp(el, 0, target, 450, el.dataset.target);
   });
+  // Render sparklines
+  CHANNELS.forEach(ch => renderSparkline(ch.key));
 }
 
-/* ──────────────────────────────────────────────────────────────────
-   EVIDENCE TABLE  (unchanged logic + visual z-bar retained)
-────────────────────────────────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════════════
+   SPARKLINE RENDERER (new)
+══════════════════════════════════════════════════════════════════ */
+function renderSparkline(channelKey) {
+  const svg = document.getElementById('spark-' + channelKey);
+  const values = _sparkHistory[channelKey];
+  if (!svg || values.length < 2) return;
+  const w = 120, h = 24;
+  const min = Math.min(...values); const max = Math.max(...values);
+  const range = max - min || 1;
+  const points = values.map((v, i) => {
+    const x = (i / (values.length - 1)) * w;
+    const y = h - ((v - min) / range) * (h * 0.75) - h * 0.1;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+  const color = 'rgba(59,130,246,0.5)';
+  const gradId = 'sg-' + channelKey;
+  svg.innerHTML = `<defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="rgba(59,130,246,0.15)"/><stop offset="100%" stop-color="rgba(59,130,246,0)"/></linearGradient></defs><polygon points="0,${h} ${points} ${w},${h}" fill="url(#${gradId})" /><polyline points="${points}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   EVIDENCE TABLE (unchanged logic)
+══════════════════════════════════════════════════════════════════ */
 function renderEvidence(evidence) {
-  document.getElementById('evidence-threshold').textContent =
-    `significance |z| ≥ ${evidence.significance_threshold}`;
-
-  const tbody = document.getElementById('evidence-tbody');
-  tbody.innerHTML = '';
-
+  document.getElementById('evidence-threshold').textContent = `significance |z| ≥ ${evidence.significance_threshold}`;
+  const tbody = document.getElementById('evidence-tbody'); tbody.innerHTML = '';
   for (const ch of evidence.channels) {
-    const zAbs   = Math.abs(ch.z_score);
-    const barPct = Math.min(zAbs / 15, 1) * 100;
-    const barCls = zAbs >= 10 ? 'crit' : zAbs >= 3 ? 'high' : '';
-    const rowCls = ch.significant ? 'sig-row' : '';
-    const sigHtml = ch.significant
-      ? '<span class="sig-badge yes">&#9651; Yes</span>'
-      : '<span class="sig-badge no">—</span>';
-
+    const zAbs = Math.abs(ch.z_score); const barPct = Math.min(zAbs/15,1)*100;
+    const barCls = zAbs>=10?'crit':zAbs>=3?'high':''; const rowCls = ch.significant?'sig-row':'';
+    const sigHtml = ch.significant ? '<span class="sig-badge yes">&#9651; Yes</span>' : '<span class="sig-badge no">—</span>';
     tbody.insertAdjacentHTML('beforeend', `
-      <tr class="${rowCls}" style="animation-delay:${evidence.channels.indexOf(ch) * 0.06}s">
+      <tr class="${rowCls}" style="animation-delay:${evidence.channels.indexOf(ch)*0.06}s">
         <td style="font-weight:500">${formatChannelName(ch.channel)}</td>
-        <td style="font-family:var(--mono);color:var(--text)">${ch.value.toFixed(4)} ${ch.unit}</td>
-        <td style="font-family:var(--mono);color:var(--muted)">${ch.baseline.toFixed(4)} ${ch.unit}</td>
-        <td style="font-family:var(--mono);color:${ch.delta >= 0 ? 'var(--amber)' : 'var(--blue-bright)'}">
-          ${ch.delta >= 0 ? '+' : ''}${ch.delta.toFixed(4)}
-        </td>
-        <td>
-          <div class="z-bar-wrap">
-            <div class="z-bar-track">
-              <div class="z-bar-fill ${barCls}" data-target-width="${barPct}" style="width:0%;left:0"></div>
-            </div>
-            <span class="z-num">${ch.z_score >= 0 ? '+' : ''}${ch.z_score.toFixed(2)}</span>
-          </div>
-        </td>
+        <td style="font-family:var(--mono);color:var(--text-primary)">${ch.value.toFixed(4)} ${ch.unit}</td>
+        <td style="font-family:var(--mono);color:var(--text-muted)">${ch.baseline.toFixed(4)} ${ch.unit}</td>
+        <td style="font-family:var(--mono);color:${ch.delta>=0?'var(--warning)':'#7dd3fc'}">${ch.delta>=0?'+':''}${ch.delta.toFixed(4)}</td>
+        <td><div class="z-bar-wrap"><div class="z-bar-track"><div class="z-bar-fill ${barCls}" data-target-width="${barPct}" style="width:0%"></div></div><span class="z-num">${ch.z_score>=0?'+':''}${ch.z_score.toFixed(2)}</span></div></td>
         <td>${sigHtml}</td>
       </tr>
     `);
   }
-  // Animation: trigger z-bar fills from zero
   triggerBarAnimation(tbody.querySelectorAll('.z-bar-fill'));
 }
 
-/* ──────────────────────────────────────────────────────────────────
-   TECHNICAL DETAILS  (new — raw values, std, delta, z per channel)
-────────────────────────────────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════════════
+   TECHNICAL DETAILS (unchanged logic)
+══════════════════════════════════════════════════════════════════ */
 function renderTechDetails(req, evidence) {
-  const grid = document.getElementById('tech-raw-grid');
-  if (!grid) return;
-  grid.innerHTML = '';
-  const evMap = {};
-  for (const ch of evidence.channels) evMap[ch.channel] = ch;
-
+  const grid = document.getElementById('tech-raw-grid'); if (!grid) return; grid.innerHTML = '';
+  const evMap = {}; for (const ch of evidence.channels) evMap[ch.channel] = ch;
   for (const ch of CHANNELS) {
-    const ev  = evMap[ch.key];
-    const val = req[ch.key];
-    if (!ev) continue;
-    const deltaClass = ev.delta > 0 ? 'pos' : ev.delta < 0 ? 'neg' : 'nom';
-    const zClass     = Math.abs(ev.z_score) >= 3 ? 'pos' : Math.abs(ev.z_score) >= 2 ? 'neg' : 'nom';
+    const ev = evMap[ch.key]; const val = req[ch.key]; if (!ev) continue;
+    const dC = ev.delta>0?'pos':ev.delta<0?'neg':'nom';
+    const zC = Math.abs(ev.z_score)>=3?'pos':Math.abs(ev.z_score)>=2?'neg':'nom';
     grid.insertAdjacentHTML('beforeend', `
       <div class="tech-field">
         <div class="tech-key">${ch.label}</div>
-        <div class="tech-val">${ch.fmt(val)} <span style="color:var(--muted);font-size:10px">${ch.unit}</span></div>
-        <div style="display:flex;gap:14px;margin-top:6px;flex-wrap:wrap">
-          <div>
-            <div class="tech-key">Baseline</div>
-            <div class="tech-val nom">${ch.fmt(ch.baseline)}</div>
-          </div>
-          <div>
-            <div class="tech-key">Std Dev</div>
-            <div class="tech-val" style="color:var(--muted)">${ch.std}</div>
-          </div>
-          <div>
-            <div class="tech-key">Delta</div>
-            <div class="tech-val ${deltaClass}">${ev.delta >= 0 ? '+' : ''}${ev.delta.toFixed(4)}</div>
-          </div>
-          <div>
-            <div class="tech-key">Z-Score</div>
-            <div class="tech-val ${zClass}">${ev.z_score >= 0 ? '+' : ''}${ev.z_score.toFixed(3)}</div>
-          </div>
+        <div class="tech-val">${ch.fmt(val)} <span style="color:var(--text-muted);font-size:9px">${ch.unit}</span></div>
+        <div style="display:flex;gap:12px;margin-top:5px;flex-wrap:wrap">
+          <div><div class="tech-key">Baseline</div><div class="tech-val nom">${ch.fmt(ch.baseline)}</div></div>
+          <div><div class="tech-key">Std Dev</div><div class="tech-val" style="color:var(--text-muted)">${ch.std}</div></div>
+          <div><div class="tech-key">Delta</div><div class="tech-val ${dC}">${ev.delta>=0?'+':''}${ev.delta.toFixed(4)}</div></div>
+          <div><div class="tech-key">Z-Score</div><div class="tech-val ${zC}">${ev.z_score>=0?'+':''}${ev.z_score.toFixed(3)}</div></div>
         </div>
       </div>
     `);
   }
 }
 
-/* ──────────────────────────────────────────────────────────────────
-   LLM EXPLANATION  (unchanged contract; llm_meta drives badge)
-────────────────────────────────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════════════
+   LLM EXPLANATION (unchanged contract)
+══════════════════════════════════════════════════════════════════ */
 function renderExplanation(expl, meta) {
-  // LLM engine badge
   const labelEl = document.getElementById('llm-engine-label');
   if (labelEl) {
-    const provider = meta ? meta.provider : 'mock';
-    const name     = meta ? meta.display_name : '';
-    labelEl.textContent = '';
-    labelEl.className   = `llm-provider-badge ${provider}`;
-    const dot = document.createElement('span');
-    dot.className = 'llm-dot';
-    const txt = document.createElement('span');
-    txt.textContent = name;
-    labelEl.appendChild(dot);
-    labelEl.appendChild(txt);
+    const provider = meta ? meta.provider : 'mock'; const name = meta ? meta.display_name : '';
+    labelEl.textContent = ''; labelEl.className = `llm-provider-badge ${provider}`;
+    const dot = document.createElement('span'); dot.className = 'llm-dot';
+    const txt = document.createElement('span'); txt.textContent = name;
+    labelEl.appendChild(dot); labelEl.appendChild(txt);
   }
-
-  // Summary — detect fallback
-  const summaryEl  = document.getElementById('expl-summary');
+  const summaryEl = document.getElementById('expl-summary');
   const isFallback = expl.summary.startsWith('[LLM unavailable');
   summaryEl.textContent = expl.summary;
-  summaryEl.className   = isFallback ? 'expl-summary fallback-summary' : 'expl-summary';
-
+  summaryEl.className = isFallback ? 'expl-summary fallback-summary' : 'expl-summary';
   document.getElementById('expl-subsystem').textContent = expl.affected_subsystem;
-
   const sevEl = document.getElementById('expl-severity');
-  sevEl.textContent = expl.severity.toUpperCase();
-  sevEl.className   = `sev-badge sev-${expl.severity.toLowerCase()}`;
-
+  sevEl.textContent = expl.severity.toUpperCase(); sevEl.className = `sev-badge sev-${expl.severity.toLowerCase()}`;
   const confEl = document.getElementById('expl-confidence');
-  confEl.textContent = expl.confidence.toUpperCase();
-  confEl.className   = `conf-badge conf-${expl.confidence.toLowerCase()}`;
-
-  const actionsEl = document.getElementById('expl-actions');
-  actionsEl.innerHTML = '';
+  confEl.textContent = expl.confidence.toUpperCase(); confEl.className = `conf-badge conf-${expl.confidence.toLowerCase()}`;
+  const actionsEl = document.getElementById('expl-actions'); actionsEl.innerHTML = '';
   expl.recommended_actions.forEach((action, i) => {
-    actionsEl.insertAdjacentHTML('beforeend', `
-      <li style="animation-delay:${i * 0.07}s">
-        <span class="action-num">${i + 1}</span>
-        <span>${action}</span>
-      </li>
+    actionsEl.insertAdjacentHTML('beforeend', `<li style="animation-delay:${i*0.07}s"><span class="action-num">${i+1}</span><span>${action}</span></li>`);
+  });
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   SPACECRAFT UPDATE (new — maps flagged channels to SVG subsystems)
+══════════════════════════════════════════════════════════════════ */
+const SUBSYSTEM_MAP = {
+  battery_voltage:     { svg: 'sv-power',   legend: 'sl-power' },
+  temperature_c:       { svg: 'sv-thermal',  legend: 'sl-thermal' },
+  signal_strength_dbm: { svg: 'sv-comms',    legend: 'sl-comms' },
+  attitude_error_deg:  { svg: 'sv-adcs',     legend: 'sl-adcs' },
+};
+function updateSpacecraft(res) {
+  // Reset all subsystems
+  Object.values(SUBSYSTEM_MAP).forEach(({ svg, legend }) => {
+    const svgEl = document.getElementById(svg);
+    const legEl = document.getElementById(legend);
+    if (svgEl) { svgEl.querySelectorAll('rect,circle,polygon,line').forEach(el => { el.classList.remove('sv-alert','sv-critical-alert'); }); }
+    if (legEl) { legEl.classList.remove('active'); legEl.classList.add('nominal'); }
+  });
+  if (res.is_anomaly && res.flagged_channels) {
+    for (const ch of res.flagged_channels) {
+      const m = SUBSYSTEM_MAP[ch]; if (!m) continue;
+      const svgEl = document.getElementById(m.svg);
+      const legEl = document.getElementById(m.legend);
+      if (svgEl) { svgEl.querySelectorAll('rect,circle,polygon,line').forEach(el => { el.classList.add('sv-alert'); }); }
+      if (legEl) { legEl.classList.remove('nominal'); legEl.classList.add('active'); }
+    }
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   EVENT TIMELINE (new)
+══════════════════════════════════════════════════════════════════ */
+function addTimelineEvent(type, message, detail) {
+  const now = new Date();
+  const pad = n => String(n).padStart(2,'0');
+  const ts = `${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}:${pad(now.getUTCSeconds())}`;
+  _timeline.unshift({ ts, type, message, detail });
+  if (_timeline.length > TIMELINE_MAX) _timeline.length = TIMELINE_MAX;
+  renderTimeline();
+}
+function renderTimeline() {
+  const list = document.getElementById('timeline-list'); if (!list) return;
+  if (_timeline.length === 0) { list.innerHTML = '<div class="tl-empty">No events recorded. Send telemetry to begin.</div>'; return; }
+  list.innerHTML = '';
+  _timeline.forEach((ev, i) => {
+    const dotClass = ev.type === 'anomaly' ? 'anomaly' : ev.type === 'nominal' ? 'nominal' : 'info';
+    list.insertAdjacentHTML('beforeend', `
+      <div class="tl-item" style="animation-delay:${i*0.04}s">
+        <div class="tl-dot ${dotClass}"></div>
+        <div class="tl-ts">${ev.ts}</div>
+        <div class="tl-msg">${ev.message}</div>
+      </div>
     `);
   });
 }
 
-/* ──────────────────────────────────────────────────────────────────
-   HELPERS  (unchanged)
-────────────────────────────────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════════════
+   HELPERS (unchanged)
+══════════════════════════════════════════════════════════════════ */
 function formatChannelName(key) {
-  return {
-    battery_voltage:     'Battery Voltage',
-    temperature_c:       'Temperature',
-    attitude_error_deg:  'Attitude Error',
-    signal_strength_dbm: 'Signal Strength',
-  }[key] || key;
+  return { battery_voltage:'Battery Voltage', temperature_c:'Temperature', attitude_error_deg:'Attitude Error', signal_strength_dbm:'Signal Strength' }[key] || key;
 }
 
-/* ──────────────────────────────────────────────────────────────────
-   ANIMATION HELPERS (React Bits-inspired, purely presentational)
-────────────────────────────────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════════════
+   ANIMATION HELPERS (unchanged)
+══════════════════════════════════════════════════════════════════ */
 const _prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-/**
- * Count Up — animates a numeric text from `from` to `to` over `duration` ms.
- * Falls back to instant display if prefers-reduced-motion is active.
- */
 function countUp(el, from, to, duration, formattedTarget) {
   if (_prefersReducedMotion.matches) { el.textContent = formattedTarget; return; }
-  const start = performance.now();
-  const diff  = to - from;
-  // Determine decimal places from the formatted target
-  const dotIdx  = formattedTarget.indexOf('.');
-  const decimals = dotIdx >= 0 ? formattedTarget.length - dotIdx - 1 : 0;
+  const start = performance.now(); const diff = to - from;
+  const dotIdx = formattedTarget.indexOf('.'); const decimals = dotIdx >= 0 ? formattedTarget.length - dotIdx - 1 : 0;
   function tick(now) {
-    const elapsed = now - start;
-    const progress = Math.min(elapsed / duration, 1);
-    // Ease-out cubic
+    const elapsed = now - start; const progress = Math.min(elapsed / duration, 1);
     const eased = 1 - Math.pow(1 - progress, 3);
-    const current = from + diff * eased;
-    el.textContent = current.toFixed(decimals);
-    if (progress < 1) requestAnimationFrame(tick);
-    else el.textContent = formattedTarget; // ensure exact final value
+    el.textContent = (from + diff * eased).toFixed(decimals);
+    if (progress < 1) requestAnimationFrame(tick); else el.textContent = formattedTarget;
   }
   requestAnimationFrame(tick);
 }
-
-/**
- * Trigger bar fills from zero — sets width to 0 initially, then on next
- * animation frame sets the actual width to trigger CSS transitions.
- */
 function triggerBarAnimation(barEls) {
   if (_prefersReducedMotion.matches) {
-    barEls.forEach(bar => {
-      const w = bar.dataset.targetWidth;
-      const l = bar.dataset.targetLeft;
-      if (w !== undefined) bar.style.width = w + '%';
-      if (l !== undefined) bar.style.left = l + '%';
-    });
+    barEls.forEach(bar => { const w=bar.dataset.targetWidth; const l=bar.dataset.targetLeft; if(w!==undefined) bar.style.width=w+'%'; if(l!==undefined) bar.style.left=l+'%'; });
     return;
   }
-  // Bars already start at width:0 from the HTML.
-  // Trigger actual width on next frame so CSS transition kicks in.
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      barEls.forEach(bar => {
-        const w = bar.dataset.targetWidth;
-        const l = bar.dataset.targetLeft;
-        if (w !== undefined) bar.style.width = w + '%';
-        if (l !== undefined) bar.style.left = l + '%';
-      });
-    });
-  });
+  requestAnimationFrame(() => { requestAnimationFrame(() => {
+    barEls.forEach(bar => { const w=bar.dataset.targetWidth; const l=bar.dataset.targetLeft; if(w!==undefined) bar.style.width=w+'%'; if(l!==undefined) bar.style.left=l+'%'; });
+  }); });
 }
-
-/**
- * Scenario transition — briefly fades the channels grid, runs callback,
- * then fades back in. Provides smooth visual continuity.
- */
 function scenarioTransition(callback) {
   if (_prefersReducedMotion.matches) { callback(); return; }
-  const grid = document.getElementById('channels-grid');
-  if (!grid) { callback(); return; }
+  const grid = document.getElementById('channels-grid'); if (!grid) { callback(); return; }
   grid.classList.add('transitioning');
-  setTimeout(() => {
-    callback();
-    setTimeout(() => grid.classList.remove('transitioning'), 160);
-  }, 160);
+  setTimeout(() => { callback(); setTimeout(() => grid.classList.remove('transitioning'), 160); }, 160);
 }
 
-/* ──────────────────────────────────────────────────────────────────
-   8-BIT PIXEL STARFIELD (purely presentational background)
-   Lightweight canvas — no WebGL, no heavy particles.
-────────────────────────────────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════════════
+   STARFIELD (enhanced — same API)
+══════════════════════════════════════════════════════════════════ */
 (function initStarfield() {
-  const canvas = document.getElementById('starfield');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-
-  // Respect reduced motion
+  const canvas = document.getElementById('starfield'); if (!canvas) return;
+  const ctx = canvas.getContext('2d'); if (!ctx) return;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let paused = reducedMotion.matches;
   reducedMotion.addEventListener('change', e => { paused = e.matches; });
-
-  // Configuration
-  const STAR_COUNT     = 120;   // keep it lightweight
-  const SHOOT_CHANCE   = 0.002; // per frame chance of a shooting star
-  const COLORS = [
-    'rgba(200,212,236,',  // default blueish-white
-    'rgba(68,138,255,',   // blue accent
-    'rgba(0,184,212,',    // cyan
-    'rgba(130,177,255,',  // light blue
-    'rgba(255,255,255,',  // pure white
-  ];
-
-  let stars = [];
-  let shootingStars = [];
-  let w, h;
-
-  function resize() {
-    w = canvas.width  = window.innerWidth;
-    h = canvas.height = window.innerHeight;
-  }
-
+  const STAR_COUNT = 100; const SHOOT_CHANCE = 0.0015;
+  const COLORS = ['rgba(200,212,236,','rgba(59,130,246,','rgba(6,182,212,','rgba(130,177,255,','rgba(255,255,255,'];
+  let stars = [], shootingStars = [], w, h;
+  function resize() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
   function createStar() {
-    const size = Math.random() < 0.15 ? 3 : Math.random() < 0.4 ? 2 : 1; // pixel sizes
-    return {
-      x: Math.random() * w,
-      y: Math.random() * h,
-      size: size,
-      baseAlpha: 0.2 + Math.random() * 0.5,
-      alpha: 0,
-      twinkleSpeed: 0.003 + Math.random() * 0.008,
-      twinklePhase: Math.random() * Math.PI * 2,
-      driftY: 0.02 + Math.random() * 0.08,  // slow downward drift
-      driftX: (Math.random() - 0.5) * 0.02, // tiny horizontal sway
-      color: COLORS[Math.floor(Math.random() * COLORS.length)],
-    };
+    const size = Math.random() < 0.12 ? 2 : 1;
+    return { x:Math.random()*w, y:Math.random()*h, size, baseAlpha:0.15+Math.random()*0.45, alpha:0, twinkleSpeed:0.002+Math.random()*0.006, twinklePhase:Math.random()*Math.PI*2, driftY:0.01+Math.random()*0.05, driftX:(Math.random()-0.5)*0.015, color:COLORS[Math.floor(Math.random()*COLORS.length)] };
   }
-
   function createShootingStar() {
-    const startX = Math.random() * w;
-    const startY = Math.random() * h * 0.4; // upper portion
-    return {
-      x: startX,
-      y: startY,
-      len: 8 + Math.floor(Math.random() * 12), // pixel trail length
-      speed: 3 + Math.random() * 4,
-      angle: Math.PI / 4 + (Math.random() - 0.5) * 0.3,
-      alpha: 1,
-      decay: 0.015 + Math.random() * 0.01,
-    };
+    return { x:Math.random()*w, y:Math.random()*h*0.4, len:6+Math.floor(Math.random()*10), speed:3+Math.random()*3, angle:Math.PI/4+(Math.random()-0.5)*0.3, alpha:1, decay:0.015+Math.random()*0.01 };
   }
-
-  function init() {
-    resize();
-    stars = [];
-    for (let i = 0; i < STAR_COUNT; i++) stars.push(createStar());
-  }
-
-  function drawPixelRect(x, y, size, color) {
-    // Snap to pixel grid for that crisp 8-bit look
-    ctx.fillStyle = color;
-    ctx.fillRect(Math.floor(x), Math.floor(y), size, size);
-  }
-
+  function init() { resize(); stars=[]; for (let i=0;i<STAR_COUNT;i++) stars.push(createStar()); }
   function frame() {
-    requestAnimationFrame(frame);
-    if (paused) return;
-
-    ctx.clearRect(0, 0, w, h);
-
-    // Update & draw stars
+    requestAnimationFrame(frame); if (paused) return;
+    ctx.clearRect(0,0,w,h);
     for (const s of stars) {
-      s.twinklePhase += s.twinkleSpeed;
-      s.alpha = s.baseAlpha * (0.5 + 0.5 * Math.sin(s.twinklePhase));
-      s.y += s.driftY;
-      s.x += s.driftX;
-
-      // Wrap around
-      if (s.y > h + 4) { s.y = -4; s.x = Math.random() * w; }
-      if (s.x > w + 4) s.x = -4;
-      if (s.x < -4) s.x = w + 4;
-
-      drawPixelRect(s.x, s.y, s.size, s.color + s.alpha.toFixed(2) + ')');
-
-      // Occasional cross-shaped twinkle for larger stars
-      if (s.size >= 2 && s.alpha > 0.5) {
-        const ca = (s.alpha - 0.5) * 0.5;
-        drawPixelRect(s.x - 1, s.y, 1, s.color + ca.toFixed(2) + ')');
-        drawPixelRect(s.x + s.size, s.y, 1, s.color + ca.toFixed(2) + ')');
-        drawPixelRect(s.x, s.y - 1, s.size, s.color + (ca * 0.5).toFixed(2) + ')');
-        drawPixelRect(s.x, s.y + s.size, s.size, s.color + (ca * 0.5).toFixed(2) + ')');
+      s.twinklePhase += s.twinkleSpeed; s.alpha = s.baseAlpha*(0.5+0.5*Math.sin(s.twinklePhase));
+      s.y += s.driftY; s.x += s.driftX;
+      if (s.y > h+4) { s.y=-4; s.x=Math.random()*w; }
+      if (s.x > w+4) s.x=-4; if (s.x < -4) s.x=w+4;
+      ctx.fillStyle = s.color + s.alpha.toFixed(2) + ')';
+      ctx.fillRect(Math.floor(s.x), Math.floor(s.y), s.size, s.size);
+      if (s.size >= 2 && s.alpha > 0.45) {
+        const ca = (s.alpha-0.45)*0.4;
+        ctx.fillStyle = s.color + ca.toFixed(2) + ')';
+        ctx.fillRect(Math.floor(s.x)-1,Math.floor(s.y),1,s.size);
+        ctx.fillRect(Math.floor(s.x)+s.size,Math.floor(s.y),1,s.size);
       }
     }
-
-    // Shooting stars
-    if (Math.random() < SHOOT_CHANCE && shootingStars.length < 2) {
-      shootingStars.push(createShootingStar());
-    }
-    for (let i = shootingStars.length - 1; i >= 0; i--) {
-      const ss = shootingStars[i];
-      ss.alpha -= ss.decay;
-      if (ss.alpha <= 0) { shootingStars.splice(i, 1); continue; }
-
-      // Draw pixel trail
-      for (let t = 0; t < ss.len; t++) {
-        const tx = ss.x - Math.cos(ss.angle) * t * 2;
-        const ty = ss.y - Math.sin(ss.angle) * t * 2;
-        const ta = ss.alpha * (1 - t / ss.len);
-        const size = t < 2 ? 2 : 1;
-        drawPixelRect(tx, ty, size, 'rgba(200,212,236,' + ta.toFixed(2) + ')');
+    if (Math.random() < SHOOT_CHANCE && shootingStars.length < 2) shootingStars.push(createShootingStar());
+    for (let i = shootingStars.length-1; i >= 0; i--) {
+      const ss = shootingStars[i]; ss.alpha -= ss.decay;
+      if (ss.alpha <= 0) { shootingStars.splice(i,1); continue; }
+      for (let t=0; t<ss.len; t++) {
+        const tx=ss.x-Math.cos(ss.angle)*t*2; const ty=ss.y-Math.sin(ss.angle)*t*2;
+        const ta=ss.alpha*(1-t/ss.len); const sz=t<2?2:1;
+        ctx.fillStyle='rgba(200,212,236,'+ta.toFixed(2)+')';
+        ctx.fillRect(Math.floor(tx),Math.floor(ty),sz,sz);
       }
-
-      ss.x += Math.cos(ss.angle) * ss.speed;
-      ss.y += Math.sin(ss.angle) * ss.speed;
+      ss.x += Math.cos(ss.angle)*ss.speed; ss.y += Math.sin(ss.angle)*ss.speed;
     }
   }
-
-  window.addEventListener('resize', resize);
-  init();
-  frame();
+  window.addEventListener('resize', resize); init(); frame();
 })();
 
-/* ──────────────────────────────────────────────────────────────────
+/* ══════════════════════════════════════════════════════════════════
    INIT
-────────────────────────────────────────────────────────────────── */
+══════════════════════════════════════════════════════════════════ */
 renderHistory();
+fetchSystemHealth();
 </script>
 </body>
 </html>
