@@ -27,11 +27,20 @@ class IsolationForestDetector:
     """
     Wraps sklearn IsolationForest for spacecraft telemetry anomaly detection.
 
+    Uses a **hybrid approach**: the Isolation Forest captures multivariate
+    density-based anomalies, while a per-channel z-score check catches
+    single-channel outliers that the IF may miss (since IF evaluates the
+    full feature vector, a single extreme channel can be masked by normal
+    values in other channels).
+
     Usage:
         detector = IsolationForestDetector(feature_names=[...])
         detector.fit(X_train)                   # numpy array, shape (n, features)
         is_anomaly, score, flagged = detector.predict_single(x)
     """
+
+    # Z-score threshold for per-channel anomaly flagging
+    Z_THRESHOLD = 3.0
 
     def __init__(
         self,
@@ -45,6 +54,9 @@ class IsolationForestDetector:
             random_state=random_state,
         )
         self._is_trained = False
+        # Training distribution statistics (populated by fit())
+        self._train_mean: Optional[np.ndarray] = None
+        self._train_std: Optional[np.ndarray] = None
 
     # ------------------------------------------------------------------
     # Training
@@ -53,8 +65,19 @@ class IsolationForestDetector:
     def fit(self, X: np.ndarray) -> None:
         """Train the detector on historical telemetry data."""
         self._model.fit(X)
+        # Store training statistics for z-score based channel flagging
+        self._train_mean = np.mean(X, axis=0)
+        self._train_std = np.std(X, axis=0)
+        # Prevent division by zero for any constant features
+        self._train_std = np.where(self._train_std < 1e-10, 1e-10, self._train_std)
         self._is_trained = True
-        logger.info("IsolationForestDetector trained on %d samples.", len(X))
+        logger.info(
+            "IsolationForestDetector trained on %d samples. "
+            "Channel means: %s, stds: %s",
+            len(X),
+            {n: f"{m:.3f}" for n, m in zip(self.feature_names, self._train_mean)},
+            {n: f"{s:.3f}" for n, s in zip(self.feature_names, self._train_std)},
+        )
 
     # ------------------------------------------------------------------
     # Inference
@@ -74,8 +97,16 @@ class IsolationForestDetector:
             logger.warning("Detector not trained; returning all-False array.")
             return np.zeros(len(X), dtype=bool)
 
+        # IF-based detection
         scores = self._model.decision_function(X)
-        return scores < _ANOMALY_THRESHOLD
+        if_anomalies = scores < _ANOMALY_THRESHOLD
+
+        # Z-score-based detection (any channel |z| > threshold)
+        z_scores = np.abs((X - self._train_mean) / self._train_std)
+        z_anomalies = np.any(z_scores > self.Z_THRESHOLD, axis=1)
+
+        # Hybrid: flag if EITHER method detects
+        return if_anomalies | z_anomalies
 
     def predict_single(
         self, features: list[float]
@@ -83,20 +114,39 @@ class IsolationForestDetector:
         """
         Evaluate one telemetry reading.
 
+        Uses hybrid detection:
+        1. Isolation Forest decision_function (multivariate density)
+        2. Per-channel z-score check (catches single-channel outliers)
+
         Returns:
             is_anomaly  – True when the reading is considered anomalous.
             score       – Raw decision-function value (lower = more anomalous).
-            flagged     – Feature names whose values deviate the most
-                          (heuristic: deviation > 2σ from training mean).
+            flagged     – Feature names whose z-score exceeds the threshold.
         """
         if not self._is_trained:
             logger.warning("Detector not trained; returning default safe result.")
             return False, 0.0, []
 
         x = np.array(features, dtype=float).reshape(1, -1)
+
+        # Isolation Forest score
         score: float = float(self._model.decision_function(x)[0])
-        is_anomaly = score < _ANOMALY_THRESHOLD
-        flagged = self._flag_channels(x[0]) if is_anomaly else []
+        if_anomaly = score < _ANOMALY_THRESHOLD
+
+        # Per-channel z-scores
+        z_scores = np.abs((x[0] - self._train_mean) / self._train_std)
+        z_flagged = [
+            name for name, z in zip(self.feature_names, z_scores)
+            if z > self.Z_THRESHOLD
+        ]
+        z_anomaly = len(z_flagged) > 0
+
+        # Hybrid decision: either method triggers anomaly
+        is_anomaly = if_anomaly or z_anomaly
+
+        # Flagged channels: from z-score analysis (more interpretable)
+        flagged = z_flagged if is_anomaly else []
+
         return is_anomaly, score, flagged
 
     # ------------------------------------------------------------------
@@ -116,27 +166,3 @@ class IsolationForestDetector:
         logger.info("Model loaded from %s", path)
         return detector
 
-    # ------------------------------------------------------------------
-    # Private helpers
-    # ------------------------------------------------------------------
-
-    def _flag_channels(self, x: np.ndarray) -> list[str]:
-        """
-        Return names of channels that are statistical outliers relative to the
-        training distribution (|z-score| > 2).
-
-        This is a lightweight heuristic that works without SHAP or other
-        explanation libraries.  Replace with a proper explainability approach
-        in Phase 2.
-        """
-        estimators = self._model.estimators_
-        # Collect leaf node depths as a proxy for feature importance is complex;
-        # use training data stored in estimators' offsets as a simpler heuristic.
-        # Fallback: check against IsolationForest's feature importances if available.
-        offsets = np.array([e.feature_importances_ for e in estimators]).mean(axis=0)
-        flagged = [
-            name
-            for name, importance in zip(self.feature_names, offsets)
-            if importance > np.mean(offsets) + np.std(offsets)
-        ]
-        return flagged
