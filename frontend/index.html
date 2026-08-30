@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="OrbitGuard — AI-powered spacecraft telemetry anomaly detection and mission control system. IBM AI Builders." />
   <title>OrbitGuard — Mission Control</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0a1628" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -835,12 +839,146 @@ footer {
 button:focus-visible, input:focus-visible {
   outline: 2px solid var(--info); outline-offset: 2px;
 }
+
+/* ── HUD Scan Line ─────────────────────────────────────────────── */
+.hud-scanline {
+  position: fixed; inset: 0; z-index: 9998; pointer-events: none;
+  background: linear-gradient(to bottom,
+    transparent 0%, transparent 49.8%,
+    rgba(59,130,246,0.03) 50%, transparent 50.2%, transparent 100%);
+  background-size: 100% 4px;
+  mix-blend-mode: screen;
+}
+.hud-scanline::after {
+  content: ''; position: absolute; left: 0; right: 0;
+  height: 1px; background: rgba(59,130,246,0.06);
+  animation: hudSweep 8s linear infinite;
+}
+@keyframes hudSweep {
+  0% { top: -1px; opacity: 0; }
+  5% { opacity: 1; }
+  95% { opacity: 1; }
+  100% { top: 100%; opacity: 0; }
+}
+
+/* ── Rotating Earth ────────────────────────────────────────────── */
+.sv-earth {
+  fill: url(#earthGrad);
+  stroke: rgba(59,130,246,0.15); stroke-width: 0.5;
+}
+.sv-earth-glow {
+  fill: none; stroke: rgba(6,182,212,0.08); stroke-width: 3;
+}
+
+/* ── Signal Waveform ───────────────────────────────────────────── */
+.signal-waveform {
+  position: absolute; bottom: 8px; right: 8px;
+  width: 60px; height: 24px; opacity: 0.4;
+}
+.signal-waveform polyline {
+  fill: none; stroke: var(--cyan); stroke-width: 1;
+}
+
+/* ── Mission Clock ─────────────────────────────────────────────── */
+.met-clock {
+  font-family: var(--mono); font-size: 10px; color: var(--cyan);
+  letter-spacing: 1.5px; font-weight: 600;
+  display: flex; align-items: center; gap: 6px;
+}
+.met-label {
+  font-size: 8px; color: var(--text-dim); letter-spacing: 2px;
+  text-transform: uppercase; font-weight: 500;
+}
+
+/* ── Header action buttons ─────────────────────────────────────── */
+.header-actions {
+  display: flex; align-items: center; gap: 6px;
+}
+.btn-header-action {
+  padding: 3px 8px; font-size: 9px; font-family: var(--mono); font-weight: 600;
+  background: rgba(59,130,246,0.06); color: var(--text-muted); border: 1px solid rgba(59,130,246,0.12);
+  border-radius: 4px; cursor: pointer; letter-spacing: 0.5px; transition: all 0.2s;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.btn-header-action:hover { background: rgba(59,130,246,0.12); color: var(--text-primary); border-color: rgba(59,130,246,0.25); }
+.btn-header-action.active { background: rgba(59,130,246,0.15); color: var(--info); border-color: rgba(59,130,246,0.3); }
+
+/* ── Keyboard Shortcuts Overlay ────────────────────────────────── */
+.shortcuts-overlay {
+  position: fixed; inset: 0; z-index: 10000;
+  background: rgba(3,7,18,0.85); backdrop-filter: blur(8px);
+  display: none; align-items: center; justify-content: center;
+}
+.shortcuts-overlay.visible { display: flex; }
+.shortcuts-box {
+  background: var(--bg-panel-solid); border: 1px solid var(--border-light);
+  border-radius: 12px; padding: 24px 32px; max-width: 420px; width: 90%;
+  animation: popIn 0.2s ease;
+}
+.shortcuts-title { font-size: 14px; font-weight: 700; color: var(--text-primary); margin-bottom: 16px; letter-spacing: 1px; }
+.shortcut-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 0; border-bottom: 1px solid rgba(40,70,110,0.12);
+}
+.shortcut-row:last-child { border-bottom: none; }
+.shortcut-key {
+  background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.2);
+  border-radius: 4px; padding: 2px 8px; font-family: var(--mono);
+  font-size: 11px; color: var(--cyan); font-weight: 600; min-width: 28px; text-align: center;
+}
+.shortcut-desc { font-size: 11px; color: var(--text-muted); }
+
+/* ── Anomaly Flash ─────────────────────────────────────────────── */
+.anomaly-flash {
+  position: fixed; inset: 0; z-index: 9997; pointer-events: none;
+  box-shadow: inset 0 0 80px rgba(239,68,68,0.15), inset 0 0 200px rgba(239,68,68,0.05);
+  opacity: 0; transition: opacity 0.15s;
+}
+.anomaly-flash.active { opacity: 1; animation: anomalyFlashAnim 0.6s ease-out forwards; }
+@keyframes anomalyFlashAnim {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ── Sparkline Crosshair ───────────────────────────────────────── */
+.ch-sparkline { position: relative; cursor: crosshair; }
+.spark-tooltip {
+  position: absolute; background: rgba(3,7,18,0.92); border: 1px solid rgba(59,130,246,0.3);
+  border-radius: 4px; padding: 3px 7px; font-family: var(--mono); font-size: 9px;
+  color: var(--cyan); pointer-events: none; z-index: 10; white-space: nowrap;
+  display: none; transform: translate(-50%, -100%); margin-top: -8px;
+}
   </style>
 </head>
 <body>
 
 <!-- ── Starfield canvas ──────────────────────────────────────────── -->
 <canvas id="starfield" style="position:fixed;inset:0;z-index:-1;pointer-events:none;" aria-hidden="true"></canvas>
+
+<!-- ── HUD Scan Line Overlay ──────────────────────────────────── -->
+<div class="hud-scanline" aria-hidden="true"></div>
+
+<!-- ── Anomaly Flash Overlay ──────────────────────────────────── -->
+<div id="anomaly-flash" class="anomaly-flash" aria-hidden="true"></div>
+
+<!-- ── Keyboard Shortcuts Overlay ─────────────────────────────── -->
+<div class="shortcuts-overlay" id="shortcuts-overlay" onclick="if(event.target===this)toggleShortcuts()">
+  <div class="shortcuts-box">
+    <div class="shortcuts-title">⌨ KEYBOARD SHORTCUTS</div>
+    <div class="shortcut-row"><span class="shortcut-key">N</span><span class="shortcut-desc">Send Normal telemetry</span></div>
+    <div class="shortcut-row"><span class="shortcut-key">F</span><span class="shortcut-desc">Send Fault telemetry</span></div>
+    <div class="shortcut-row"><span class="shortcut-key">L</span><span class="shortcut-desc">Toggle Live Feed</span></div>
+    <div class="shortcut-row"><span class="shortcut-key">R</span><span class="shortcut-desc">Re-analyze last</span></div>
+    <div class="shortcut-row"><span class="shortcut-key">1</span><span class="shortcut-desc">Scenario: Nominal</span></div>
+    <div class="shortcut-row"><span class="shortcut-key">2</span><span class="shortcut-desc">Scenario: Power</span></div>
+    <div class="shortcut-row"><span class="shortcut-key">3</span><span class="shortcut-desc">Scenario: Thermal</span></div>
+    <div class="shortcut-row"><span class="shortcut-key">4</span><span class="shortcut-desc">Scenario: Comms</span></div>
+    <div class="shortcut-row"><span class="shortcut-key">E</span><span class="shortcut-desc">Export CSV</span></div>
+    <div class="shortcut-row"><span class="shortcut-key">F11</span><span class="shortcut-desc">Toggle Fullscreen</span></div>
+    <div class="shortcut-row"><span class="shortcut-key">?</span><span class="shortcut-desc">Toggle this overlay</span></div>
+    <div class="shortcut-row"><span class="shortcut-key">Esc</span><span class="shortcut-desc">Close overlay</span></div>
+  </div>
+</div>
 
 <!-- ── Loading overlay ───────────────────────────────────────────── -->
 <div id="loading" class="loading-overlay hidden" role="status" aria-label="Analyzing telemetry">
@@ -873,6 +1011,12 @@ button:focus-visible, input:focus-visible {
       </div>
     </div>
     <div class="header-right">
+      <div class="header-actions">
+        <div class="met-clock"><span class="met-label">MET</span><span id="met-value">T+00:00:00</span></div>
+        <button class="btn-header-action" id="btn-export" onclick="exportCSV()" title="Export telemetry history as CSV">&#128203; Export</button>
+        <button class="btn-header-action" id="btn-fullscreen" onclick="toggleFullscreen()" title="Toggle fullscreen [F11]">&#9974; Fullscreen</button>
+        <button class="btn-header-action" id="btn-shortcuts" onclick="toggleShortcuts()" title="Keyboard shortcuts [?]">&#9000; Keys</button>
+      </div>
       <div class="last-analyzed-badge" id="last-analyzed-badge">Last analyzed: —</div>
       <div class="utc-clock" id="clock" aria-label="UTC time">--:--:-- UTC</div>
       <div class="ibm-badge">IBM AI Builders</div>
@@ -908,8 +1052,19 @@ button:focus-visible, input:focus-visible {
               <radialGradient id="earthGrad" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#1e3a5f"/><stop offset="100%" stop-color="#0a1628"/></radialGradient>
               <filter id="glow"><feGaussianBlur stdDeviation="2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
             </defs>
-            <!-- Earth (background) -->
-            <circle class="sv-earth" cx="150" cy="250" r="22"/>
+            <!-- Earth (background) with rotating gradient -->
+            <circle class="sv-earth" cx="150" cy="250" r="22">
+              <animateTransform attributeName="transform" type="rotate" from="0 150 250" to="360 150 250" dur="60s" repeatCount="indefinite"/>
+            </circle>
+            <circle class="sv-earth-glow" cx="150" cy="250" r="24"/>
+            <!-- Earth continent hints (rotating) -->
+            <g id="earth-continents" style="transform-origin:150px 250px">
+              <path d="M142,237 c2,-2 5,-1 7,0 c1,2 3,1 4,-1 c2,1 1,3 -1,4 c-2,0 -3,2 -5,1 z" fill="rgba(34,197,94,0.15)" stroke="none"/>
+              <path d="M155,245 c1,-1 3,0 4,1 c0,2 -1,3 -3,3 c-1,0 -2,-2 -1,-4 z" fill="rgba(34,197,94,0.12)" stroke="none"/>
+              <path d="M138,252 c1,-1 4,-1 5,1 c1,2 0,3 -2,3 c-2,0 -4,-2 -3,-4 z" fill="rgba(34,197,94,0.1)" stroke="none"/>
+              <path d="M158,255 c2,0 3,1 3,3 c0,1 -2,2 -3,1 c-1,-1 -1,-3 0,-4 z" fill="rgba(34,197,94,0.1)" stroke="none"/>
+              <animateTransform attributeName="transform" type="rotate" from="0 150 250" to="360 150 250" dur="60s" repeatCount="indefinite"/>
+            </g>
             <text x="150" y="254" font-family="var(--mono)" font-size="7" fill="rgba(100,116,139,0.4)" text-anchor="middle" letter-spacing="1">EARTH</text>
             <!-- Orbital ring (static) -->
             <ellipse class="sv-orbit" cx="150" cy="250" rx="120" ry="35"/>
@@ -1900,7 +2055,10 @@ function render(req, res) {
     document.getElementById('explanation-section').classList.add('hidden');
   }
   // Update header status
-  if (res.is_anomaly) { updateHeaderStatus('ANOMALY', 'var(--critical)'); }
+  if (res.is_anomaly) {
+    updateHeaderStatus('ANOMALY', 'var(--critical)');
+    triggerAnomalyFlash();
+  }
   else { updateHeaderStatus('NOMINAL', 'var(--nominal)'); }
 }
 
@@ -2330,11 +2488,210 @@ function scenarioTransition(callback) {
 })();
 
 /* ══════════════════════════════════════════════════════════════════
+   KEYBOARD SHORTCUTS
+══════════════════════════════════════════════════════════════════ */
+document.addEventListener('keydown', (e) => {
+  // Ignore when typing in inputs
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+  const key = e.key.toLowerCase();
+
+  if (key === 'n') { sendNormal(); showToast('Sent Normal telemetry [N]'); }
+  else if (key === 'f' && !e.ctrlKey) { sendFault(); showToast('Sent Fault telemetry [F]'); }
+  else if (key === 'l') { toggleLiveFeed(); }
+  else if (key === 'r') { reanalyze(); showToast('Re-analyzing last payload [R]'); }
+  else if (key === '1') { applyScenario('nominal'); }
+  else if (key === '2') { applyScenario('power'); }
+  else if (key === '3') { applyScenario('thermal'); }
+  else if (key === '4') { applyScenario('comms'); }
+  else if (key === 'e' && !e.ctrlKey) { exportCSV(); }
+  else if (key === '?' || (e.shiftKey && key === '/')) { toggleShortcuts(); }
+  else if (key === 'escape') {
+    const overlay = document.getElementById('shortcuts-overlay');
+    if (overlay.classList.contains('visible')) toggleShortcuts();
+  }
+  else if (key === 'f11') { e.preventDefault(); toggleFullscreen(); }
+});
+
+/* ══════════════════════════════════════════════════════════════════
+   SHORTCUTS OVERLAY
+══════════════════════════════════════════════════════════════════ */
+function toggleShortcuts() {
+  document.getElementById('shortcuts-overlay').classList.toggle('visible');
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   MISSION ELAPSED TIME (MET)
+══════════════════════════════════════════════════════════════════ */
+const _metStartTime = Date.now();
+function updateMET() {
+  const elapsed = Math.floor((Date.now() - _metStartTime) / 1000);
+  const h = String(Math.floor(elapsed / 3600)).padStart(2, '0');
+  const m = String(Math.floor((elapsed % 3600) / 60)).padStart(2, '0');
+  const s = String(elapsed % 60).padStart(2, '0');
+  const el = document.getElementById('met-value');
+  if (el) el.textContent = `T+${h}:${m}:${s}`;
+}
+setInterval(updateMET, 1000);
+
+/* ══════════════════════════════════════════════════════════════════
+   EXPORT CSV
+══════════════════════════════════════════════════════════════════ */
+function exportCSV() {
+  const history = loadHistory();
+  if (history.length === 0) { showToast('No telemetry data to export'); return; }
+
+  const headers = ['timestamp','spacecraft','battery_voltage','temperature_c','signal_strength_dbm','attitude_error_deg','is_anomaly','score','flagged_channels'];
+  let csv = headers.join(',') + '\n';
+  history.forEach(item => {
+    const p = item.payload || {};
+    csv += [
+      item.ts || '', item.spacecraft || 'SC-001',
+      p.battery_voltage != null ? p.battery_voltage : '',
+      p.temperature_c != null ? p.temperature_c : '',
+      p.signal_strength_dbm != null ? p.signal_strength_dbm : '',
+      p.attitude_error_deg != null ? p.attitude_error_deg : '',
+      item.is_anomaly ? 'TRUE' : 'FALSE', (item.score || 0).toFixed(4),
+      '"' + (item.flagged || []).join('; ') + '"'
+    ].join(',') + '\n';
+  });
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `orbitguard_telemetry_${new Date().toISOString().slice(0,10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast(`Exported ${history.length} records as CSV`);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   FULLSCREEN
+══════════════════════════════════════════════════════════════════ */
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().then(() => {
+      document.getElementById('btn-fullscreen').classList.add('active');
+      showToast('Entered fullscreen mode');
+    }).catch(err => {
+      console.warn('Fullscreen denied:', err);
+      showToast('Fullscreen not available');
+    });
+  } else {
+    document.exitFullscreen();
+    document.getElementById('btn-fullscreen').classList.remove('active');
+  }
+}
+document.addEventListener('fullscreenchange', () => {
+  const btn = document.getElementById('btn-fullscreen');
+  if (btn) btn.classList.toggle('active', !!document.fullscreenElement);
+});
+
+/* ══════════════════════════════════════════════════════════════════
+   ANOMALY FLASH
+══════════════════════════════════════════════════════════════════ */
+function triggerAnomalyFlash() {
+  const el = document.getElementById('anomaly-flash');
+  if (!el) return;
+  el.classList.remove('active');
+  void el.offsetWidth; // force reflow
+  el.classList.add('active');
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   SPARKLINE CROSSHAIR TOOLTIP
+══════════════════════════════════════════════════════════════════ */
+document.addEventListener('mousemove', (e) => {
+  const sparkSvg = e.target.closest('.ch-sparkline');
+  if (!sparkSvg) {
+    document.querySelectorAll('.spark-tooltip').forEach(t => t.style.display = 'none');
+    return;
+  }
+  const channelKey = sparkSvg.id.replace('spark-', '');
+  const values = _sparkHistory[channelKey];
+  if (!values || values.length < 2) return;
+
+  const rect = sparkSvg.getBoundingClientRect();
+  const svgW = 300, svgH = 160;
+  const LM = 44, RM = 10, TM = 10, BM = 22;
+  const cw = svgW - LM - RM;
+
+  // Mouse X position relative to chart area
+  const mouseX = ((e.clientX - rect.left) / rect.width) * svgW;
+  const chartX = mouseX - LM;
+  if (chartX < 0 || chartX > cw) return;
+
+  // Find closest data point
+  const idx = Math.round((chartX / cw) * (values.length - 1));
+  const clampedIdx = Math.max(0, Math.min(values.length - 1, idx));
+  const val = values[clampedIdx];
+
+  // Show tooltip
+  let tooltip = sparkSvg.parentElement.querySelector('.spark-tooltip');
+  if (!tooltip) {
+    tooltip = document.createElement('div');
+    tooltip.className = 'spark-tooltip';
+    sparkSvg.parentElement.style.position = 'relative';
+    sparkSvg.parentElement.appendChild(tooltip);
+  }
+  const chMeta = CHANNELS.find(c => c.key === channelKey);
+  const unit = chMeta ? chMeta.unit : '';
+  tooltip.textContent = `#${clampedIdx + 1}: ${val.toFixed(2)} ${unit}`;
+  tooltip.style.display = 'block';
+  // Position above the point
+  const pxX = (LM + (clampedIdx / (values.length - 1)) * cw) / svgW * rect.width;
+  tooltip.style.left = pxX + 'px';
+  tooltip.style.top = '0px';
+});
+
+/* ══════════════════════════════════════════════════════════════════
+   SIGNAL WAVEFORM ANIMATION
+══════════════════════════════════════════════════════════════════ */
+(function initSignalWaveform() {
+  const panel = document.querySelector('.spacecraft-panel');
+  if (!panel) return;
+  panel.style.position = 'relative';
+  const container = document.createElement('div');
+  container.className = 'signal-waveform';
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('viewBox', '0 0 60 24');
+  svg.setAttribute('width', '60');
+  svg.setAttribute('height', '24');
+  const polyline = document.createElementNS(svgNS, 'polyline');
+  svg.appendChild(polyline);
+  container.appendChild(svg);
+  panel.appendChild(container);
+
+  let phase = 0;
+  function animateWaveform() {
+    requestAnimationFrame(animateWaveform);
+    phase += 0.08;
+    const points = [];
+    for (let x = 0; x <= 60; x += 2) {
+      const y = 12 + Math.sin(x * 0.15 + phase) * 6 * Math.sin(x * 0.05 + phase * 0.3) + Math.sin(x * 0.3 + phase * 2) * 2;
+      points.push(`${x},${y.toFixed(1)}`);
+    }
+    polyline.setAttribute('points', points.join(' '));
+  }
+  animateWaveform();
+})();
+
+/* ══════════════════════════════════════════════════════════════════
    INIT
 ══════════════════════════════════════════════════════════════════ */
 renderHistory();
 fetchSystemHealth();
 initOrbitalTracking();
+updateMET();
+
+// PWA Service Worker registration
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').then(reg => {
+    console.log('[OrbitGuard] SW registered, scope:', reg.scope);
+  }).catch(err => console.warn('[OrbitGuard] SW registration failed:', err));
+}
 </script>
 </body>
 </html>

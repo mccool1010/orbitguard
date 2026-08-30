@@ -30,6 +30,7 @@ Thumbs.db
 
 # Logs
 *.log
+wml_result.txt
 
 # Jupyter
 .ipynb_checkpoints/
